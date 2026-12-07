@@ -1,0 +1,107 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from uuid import uuid4
+
+from pydantic import ValidationError
+import pytest
+
+from axiom.models import Filters, Lifecycle, MemoryExport, SessionUpdate, Verification
+from axiom.storage import AxiomError
+
+
+def packet(record, *, project="demo", records=None, **options):
+    items = records if records is not None else [record("Next test", "Run the release calibration.")]
+    return {
+        "schema_version": 1, "session_id": str(uuid4()), "project": project,
+        "originating_agent": "example-agent", "items": [item.model_dump(mode="json") for item in items],
+        **options,
+    }
+
+
+def test_idempotent_import_and_review(local, record):
+    engine, _ = local
+    payload = packet(record)
+    session = SessionUpdate.model_validate(payload)
+    staged, = engine.import_session(session)
+    assert engine.import_session(session) == [staged]
+    assert staged.memory.lifecycle == Lifecycle.DRAFT
+    assert not engine.search_memory(Filters(project="demo"), "calibration")
+    assert engine.list_memories(Filters(project="demo", lifecycle=Lifecycle.DRAFT)) == [staged]
+    approved = engine.review(
+        "demo", staged.memory.id, approve=True, reviewer="owner",
+        expected_revision=1, verification=Verification.VERIFIED,
+    )
+    assert engine.import_session(session) == [approved]
+    assert approved.memory.reviewed_by == "owner"
+    assert engine.search_memory(Filters(project="demo"), "release") == [approved]
+    with pytest.raises(AxiomError, match="only a draft"):
+        engine.review("demo", staged.memory.id, approve=True, reviewer="owner", expected_revision=1)
+    modified = {**payload, "originating_agent": "another-agent"}
+    with pytest.raises(AxiomError, match="different content"):
+        engine.import_session(SessionUpdate.model_validate(modified))
+
+
+def test_import_validation_and_atomic_duplicates(local, record):
+    engine, _ = local
+    payload = packet(record, records=[record(), record()])
+    with pytest.raises(AxiomError, match="duplicate"):
+        engine.import_session(SessionUpdate.model_validate(payload))
+    assert not engine.export_memories("demo", lifecycle=None)
+    payload["items"][0]["verification"] = "verified"
+    with pytest.raises(ValidationError):
+        SessionUpdate.model_validate(payload)
+    payload["items"][0]["verification"] = "unverified"
+    payload["items"][0]["lifecycle"] = "active"
+    with pytest.raises(ValidationError):
+        SessionUpdate.model_validate(payload)
+
+
+def test_handoffs_and_draft_edits_require_approval(local, record):
+    engine, _ = local
+    created = engine.create_handoff("demo", record("Next", "Resume here.", memory_type="working"), agent="agent")
+    assert created.path.startswith("AXIOM/Handoffs/")
+    with pytest.raises(ValidationError, match="reviewed"):
+        engine.update_memory("demo", created.memory.id, expected_revision=1, lifecycle=Lifecycle.ACTIVE)
+    changed = engine.update_memory("demo", created.memory.id, expected_revision=1, content="Resume at test 3.")
+    with pytest.raises(AxiomError, match="revision changed"):
+        engine.review("demo", created.memory.id, approve=True, reviewer="owner", expected_revision=1)
+    engine.review("demo", created.memory.id, approve=True, reviewer="owner", expected_revision=changed.memory.revision)
+    assert "Resume at test 3." in engine.build_context(Filters(project="demo"), "resume")
+
+
+def test_installed_cli_end_to_end(local, record, tmp_path: Path):
+    engine, config = local
+    bin_path = Path(sys.executable).parent / "axiom"
+    env = {**os.environ, "AXIOM_CONFIG": str(config)}
+
+    def run(*args, expected=0):
+        result = subprocess.run([bin_path, *args], cwd=tmp_path, env=env, capture_output=True, text=True)
+        assert result.returncode == expected, result.stderr
+        return result.stdout if expected == 0 else result.stderr
+
+    assert json.loads(run("navigation"))["index_exists"]
+    packet_file = tmp_path / "session.json"
+    payload = packet(record)
+    packet_file.write_text(json.dumps(payload))
+    assert "differs" in run("import", "--project", "other", str(packet_file), expected=2)
+    staged, = json.loads(run("import", "--project", "demo", str(packet_file)))
+    memory_id = staged["memory"]["id"]
+    assert not json.loads(run("search", "calibration"))
+    assert json.loads(run("review")) == [staged]
+    assert "current --revision" in run("review", memory_id, "--approve", expected=2)
+    run("review", memory_id, "--approve", "--revision", "1", "--verification", "confirmed")
+    assert "Run the release calibration." in run("context", "--task", "calibration")
+    exported = MemoryExport.model_validate_json(run("export", "--project", "demo"))
+    assert len(exported.records) == 1 and str(exported.records[0].memory.id) == memory_id
+    target = tmp_path / "snapshot.json"
+    run("export", "--project", "demo", "--output", str(target))
+    assert MemoryExport.model_validate_json(target.read_text()) == exported
+    assert "exist" in run("export", "--project", "demo", "--output", str(target), expected=2)
+    with pytest.raises(ValidationError):
+        MemoryExport.model_validate({**exported.model_dump(), "project": "other"})
+    assert "outside the vault" in run(
+        "export", "--project", "demo", "--output", str(engine.vault / "private.json"), expected=2,
+    )

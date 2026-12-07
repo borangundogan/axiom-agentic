@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "session_id": "d35aed97-0a0c-4c33-8d15-f1705e24bf15",
+  "project": "demo",
+  "originating_agent": "example-chat",
+  "items": [
+    {
+      "title": "Calibration follow-up",
+      "content": "Open question: does stratification improve calibration for infrequent groups?",
+      "memory_type": "working",
+      "domain": "research",
+      "verification": "suggestion",
+      "tags": ["open-question"]
+    },
+    {
+      "title": "Stratification hypothesis",
+      "content": "Stratified sampling may reduce calibration error for infrequent groups.",
+      "memory_type": "semantic",
+      "domain": "research",
+      "verification": "hypothesis",
+      "tags": ["calibration"]
+    }
+  ]
+}

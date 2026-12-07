@@ -1,0 +1,25 @@
+{
+  "memories": [
+    {"key":"queue-v1","project":"lumen","title":"Retry queue schedule","content":"Use an immediate retry after every transient queue failure.","memory_type":"decision","domain":"engineering","verification":"confirmed"},
+    {"key":"queue-v2","project":"lumen","title":"Retry queue policy","content":"Use exponential backoff and cap transient queue retries at four attempts.","memory_type":"decision","domain":"engineering","verification":"confirmed","supersedes":"queue-v1"},
+    {"key":"queue-test","project":"lumen","title":"Queue failure simulation","content":"The retry harness simulates transient failures before the final acknowledgement.","memory_type":"procedural","domain":"engineering","verification":"verified"},
+    {"key":"outreach","project":"lumen","title":"Outreach email template","content":"Open with one specific partner detail and ask for a short discovery call.","memory_type":"procedural","domain":"product","verification":"confirmed"},
+    {"key":"position","project":"lumen","title":"Updated product positioning","content":"Lead outreach with workflow review for small research teams and ask where evidence gets lost.","memory_type":"decision","domain":"product","verification":"confirmed"},
+    {"key":"position-old","project":"lumen","title":"Old outreach positioning","content":"Describe Lumen as a generic project tracker for every organization.","memory_type":"decision","domain":"product","verification":"confirmed","lifecycle":"archived"},
+    {"key":"irrelevant-lumen","project":"lumen","title":"Icon asset format","content":"Use square thumbnails for visual assets.","memory_type":"decision","domain":"design","verification":"confirmed"},
+    {"key":"sampling","project":"atlas","title":"Stratified sampling hypothesis","content":"Stratified sampling may improve calibration estimates when group sizes differ.","memory_type":"semantic","domain":"research","verification":"hypothesis"},
+    {"key":"evaluation","project":"atlas","title":"Calibration protocol","content":"Bootstrap uncertainty intervals and report calibration separately for each group.","memory_type":"procedural","domain":"research","verification":"confirmed"},
+    {"key":"baseline","project":"atlas","title":"Fixed compute budget","content":"Use an equal compute budget for each ablation and log allocation before running.","memory_type":"decision","domain":"research","verification":"confirmed"},
+    {"key":"irrelevant-atlas","project":"atlas","title":"Archive directory","content":"Store exported diagrams in the shared design archive.","memory_type":"procedural","domain":"engineering","verification":"verified"},
+    {"key":"draft","project":"atlas","title":"Draft calibration protocol","content":"Pending review of a proposed substitution for the calibration protocol.","memory_type":"working","domain":"research","verification":"suggestion","lifecycle":"draft"},
+    {"key":"other-project","project":"echo","title":"Calibration of sensor hardware","content":"Use an external thermal reference to calibrate a physical probe.","memory_type":"procedural","domain":"research","verification":"verified"}
+  ],
+  "tasks": [
+    {"project":"lumen","domain":"engineering","query":"retry transient queue","gold":["queue-v2","queue-test"]},
+    {"project":"lumen","domain":"product","query":"outreach positioning email","gold":["outreach","position"]},
+    {"project":"lumen","domain":"design","query":"icon thumbnail assets","gold":["irrelevant-lumen"]},
+    {"project":"atlas","domain":"research","query":"calibration","gold":["sampling","evaluation"]},
+    {"project":"atlas","domain":"research","query":"compute ablation","gold":["baseline"]},
+    {"project":"atlas","domain":"engineering","query":"archive diagrams","gold":["irrelevant-atlas"]}
+  ]
+}
