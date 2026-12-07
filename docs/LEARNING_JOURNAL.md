@@ -23,3 +23,21 @@ Modify one synthetic query to use synonyms absent from the corpus. Compare its r
 A source reference identifies evidence. A stable ID and revision distinguish the exact memory version. Structured session JSON gives an agent a write proposal with a bounded schema. A compact Markdown package gives another agent context independently of how the original chat was produced.
 
 Compare the same handoff across two agents using an approved synthetic task. Record what decisions they preserve, what they ask again, what they interpret incorrectly, and how much context they consumed. Keep those observations separate from deterministic retrieval measurements.
+
+## Phase 1.5 worked examples
+
+### FTS5, Unicode, and matching
+
+FTS5 builds an inverted index. It can go from a term to documents containing it instead of comparing every body at query time. AXIOM queries up to 32 literal terms with OR semantics. SQLite's `unicode61` tokenizer applies its own Unicode case rules. Phase 1.5 normalized document and query text to NFC so composed and decomposed accents line up, then kept the original query casing for SQLite. Applying Python's full case-folding only to queries broke the exact `Straße` lookup. The index version changes when its derivation changes. [SQLite FTS5 tokenizers](https://www.sqlite.org/fts5.html#tokenizers)
+
+### What BM25 can rank
+
+A rare matching term generally contributes more discrimination than a common term. Term frequency and length normalization help prevent a long note from winning just by repeating words. AXIOM gives title matches a weight of 5, body matches 1, and tags 2. SQLite's smaller BM25 scores are better. AXIOM considers lifecycle and verification before BM25, so a confirmed but broadly matching note can precede a more exact unverified match. No term overlap means there are no candidates for BM25 to order. The three paraphrase misses illustrate that boundary. [SQLite FTS5 BM25](https://www.sqlite.org/fts5.html#the_bm25_function)
+
+### External memory and context engineering
+
+External memory gives a new process durable evidence via a project, ID, and revision. Context engineering decides how much of that evidence enters the next prompt. For the engineering pilot, an approved handoff supplied the next crash-recovery check after a process restart. A full history snapshot also supplied the discarded SQLite decision. A smaller package avoided that conflict, while the paraphrase test shows how capable-looking context can still omit a required decision. Evaluate both coverage and size. Try targeted keywords and include each constraint that a downstream task must respect.
+
+### Provenance, review, and evidence
+
+A revision identifies bytes in a managed record at a point in its history. A note path is a pointer that can become stale, and a digest can help identify which version was actually read. An approval means a reviewer accepted a specific revision under the workflow. It does not validate unrelated citations or protect arbitrary edits by actors with direct vault write access. Phase 1.5 rejects in-place content edits to reviewed agent records so a successor makes new evidence reviewable. The benchmark measured record selection and observed the approval steps. A downstream trial must independently score what the model cited and whether the result was correct.

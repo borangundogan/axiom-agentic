@@ -10,3 +10,10 @@
 - Kept machine configuration and private content outside tracked files. The installed GitHub connector identity could not be verified as the project owner. Setup commands for the private remote are in the README.
 
 To continue, read [handoff](HANDOFF.md) and [architecture](ARCHITECTURE.md), run the tests and benchmark, and review the [Obsidian integration](OBSIDIAN_INTEGRATION.md) before requesting a production pilot.
+
+## Phase 1.5
+
+- Verified the live landing path and seven previously sampled navigation hashes before the visual walkthrough. Afterward the six area notes still matched, and the owner chose to keep a three-character change in the index. Exercised path references and body exclusion against three synthetic legacy sources.
+- Closed a CLI review provenance gap for session and handoff records and fixed query/index Unicode normalization.
+- Ran 20 regression tests, the original Phase 1 benchmark, and 12 realistic synthetic queries. Documented missed paraphrases, stale selections, latency, and simulated approval steps.
+- Kept private legacy content out of the pilot and proposed a separate, explicitly scoped read-only retrieval design.

@@ -5,11 +5,12 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import unicodedata
 
 from .models import Filters, Lifecycle, Memory
 from .storage import AxiomError, checked_path
 
-INDEX_VERSION = 1
+INDEX_VERSION = 2
 MAX_QUERY_TERMS = 32
 
 
@@ -49,7 +50,8 @@ def query_index(state: Path, records: dict[str, Memory], filters: Filters, query
             connection.execute("DELETE FROM memory")
             connection.executemany("INSERT INTO memory VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
                 (
-                    record.title, record.content, " ".join(record.tags), record_id,
+                    unicodedata.normalize("NFC", record.title),
+                    unicodedata.normalize("NFC", record.content), " ".join(record.tags), record_id,
                     record.domain, record.memory_type.value, record.lifecycle.value,
                     record.verification.value, record.updated_at.timestamp(),
                 )
@@ -62,7 +64,7 @@ def query_index(state: Path, records: dict[str, Memory], filters: Filters, query
         if len(query) > 4000:
             raise AxiomError("search query exceeds 4,000 characters")
         if query.strip():
-            terms = list(dict.fromkeys(re.findall(r"[^\W_]+", query.casefold())))
+            terms = list(dict.fromkeys(re.findall(r"[^\W_]+", unicodedata.normalize("NFC", query))))
             if not terms:
                 return []
             conditions.append("memory MATCH ?")

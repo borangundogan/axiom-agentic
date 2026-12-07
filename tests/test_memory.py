@@ -71,6 +71,15 @@ def test_validation_and_duplicate_detection(local, record):
         SourceReference(kind="url", target="https://login:password@example.org")
 
 
+def test_search_uses_sqlite_unicode_folding_and_normalizes_text(local, record):
+    engine, _ = local
+    german = engine.create_memory("demo", record("Straße", "Write the street name exactly."))
+    turkish = engine.create_memory("demo", record("Contact", "Go\u0308ru\u0308s\u0327me notları."))
+    filters = Filters(project="demo")
+    assert engine.search_memory(filters, "Straße") == [german]
+    assert engine.search_memory(filters, "Görüşme") == [turkish]
+
+
 def test_revision_history_and_stale_concurrent_writes(local, record):
     engine, _ = local
     created = engine.create_memory("demo", record()).memory

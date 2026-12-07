@@ -7,3 +7,7 @@
 - Keep Git limited to implementation and synthetic data. Keep local configs, session payloads, exported context, and SQLite caches outside tracked files. The cache includes plaintext managed memory, and a private copy of Markdown and revision files contains the original data. Use filesystem encryption where appropriate.
 - AXIOM has no network service or model client in Phase 1. Obsidian Sync or other sync tools may copy the new namespace if separately enabled. Sending a context package to a model provider can disclose its contents to that provider.
 - The namespace marker protects against routine misconfiguration. Filesystem access by another local account or agent is governed by OS permissions. The advisory lock assumes cooperating AXIOM instances and provides no integrity guarantee against direct access or sync conflicts.
+
+### Review integrity after Phase 1.5
+
+Use `review` to assign a trusted label to an agent draft. The CLI freezes reviewed agent content and permits archiving; put corrections in a fresh reviewed proposal. This boundary governs cooperating CLI callers. OS permissions govern direct Markdown editing and who may operate the manual input path. Legacy source reads require the separate, owner-approved scope described in the [read-only proposal](OBSIDIAN_INTEGRATION.md).

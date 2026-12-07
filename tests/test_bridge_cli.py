@@ -9,7 +9,7 @@ from pydantic import ValidationError
 import pytest
 
 from axiom.models import Filters, Lifecycle, MemoryExport, SessionUpdate, Verification
-from axiom.storage import AxiomError
+from axiom.storage import AxiomError, encode_memory
 
 
 def packet(record, *, project="demo", records=None, **options):
@@ -105,3 +105,32 @@ def test_installed_cli_end_to_end(local, record, tmp_path: Path):
     assert "outside the vault" in run(
         "export", "--project", "demo", "--output", str(engine.vault / "private.json"), expected=2,
     )
+
+
+def test_reviewed_agent_evidence_cannot_be_replaced_under_existing_approval(local, record):
+    engine, _ = local
+    imported, = engine.import_session(SessionUpdate.model_validate(packet(record)))
+    key = imported.memory.id
+    with pytest.raises(AxiomError, match="during review"):
+        engine.update_memory("demo", key, expected_revision=1, verification=Verification.VERIFIED)
+    approved = engine.review(
+        "demo", key, approve=True, reviewer="owner", expected_revision=1,
+        verification=Verification.VERIFIED,
+    )
+    with pytest.raises(AxiomError, match="submit a new draft"):
+        engine.update_memory("demo", key, expected_revision=2, content="Changed claim.")
+    assert engine.get_memory("demo", key) == approved
+    archived = engine.update_memory("demo", key, expected_revision=2, lifecycle=Lifecycle.ARCHIVED)
+    assert archived.memory.lifecycle == Lifecycle.ARCHIVED
+    assert archived.memory.content == approved.memory.content
+
+
+def test_legacy_agent_draft_cannot_inherit_a_trusted_label(local, record):
+    engine, _ = local
+    imported, = engine.import_session(SessionUpdate.model_validate(packet(record)))
+    legacy_draft = imported.memory.model_copy(update={"verification": Verification.VERIFIED})
+    (engine.vault / imported.path).write_text(encode_memory(legacy_draft), encoding="utf-8")
+    approved = engine.review(
+        "demo", imported.memory.id, approve=True, reviewer="owner", expected_revision=1,
+    )
+    assert approved.memory.verification == Verification.UNVERIFIED

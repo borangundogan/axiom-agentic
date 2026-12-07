@@ -13,7 +13,7 @@ import yaml
 
 from .models import (
     Budget, Filters, Lifecycle, Memory, MemoryInput, MemoryType, ReindexReport, SessionUpdate, Settings,
-    Slug, Verification, now,
+    Slug, TRUSTED, Verification, now,
 )
 from .retrieval import query_index
 from .storage import (
@@ -217,6 +217,13 @@ class MemoryEngine:
             if old.memory.revision != expected_revision:
                 raise AxiomError("revision changed, reload the memory before editing")
             current = self._effective(records)[record_id]
+            if old.memory.source != "manual":
+                if current.lifecycle == Lifecycle.DRAFT:
+                    claim = changes.get("verification")
+                    if isinstance(claim, str) and claim in TRUSTED:
+                        raise AxiomError("assign confirmed or verified status during review")
+                elif changes != {"lifecycle": Lifecycle.ARCHIVED}:
+                    raise AxiomError("reviewed agent records can only be archived; submit a new draft for changes")
             candidate_status = changes.get("lifecycle", old.memory.lifecycle)
             changes["supersession_committed"] = (
                 old.memory.supersession_committed
@@ -316,10 +323,13 @@ class MemoryEngine:
             if not approve and verification:
                 raise AxiomError("verification applies only when approving a draft")
             reviewed = max(now(), old.memory.updated_at)
+            inherited = old.memory.verification
+            if old.memory.source != "manual" and inherited in TRUSTED:
+                # Drafts edited by earlier versions may carry evidence labels without review.
+                inherited = Verification.UNVERIFIED
             changes = {
                 "lifecycle": Lifecycle.ACTIVE if approve else Lifecycle.ARCHIVED,
-                "verification": (verification or old.memory.verification)
-                if approve else Verification.UNVERIFIED,
+                "verification": (verification or inherited) if approve else Verification.UNVERIFIED,
                 "reviewed_by": reviewer,
                 "reviewed_at": reviewed,
                 "supersession_committed": bool(approve and old.memory.supersedes),

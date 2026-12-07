@@ -1,0 +1,65 @@
+[
+  {
+    "project": "cernia-pilot",
+    "domain": "marketing",
+    "note": "Cernia Outreach Notes.md",
+    "old": ["old-angle", "LinkedIn outreach angle", "Open with a broad automation pitch and ask for a product demo."],
+    "update": ["angles", "LinkedIn outreach positioning", "Lead with evidence-based technical hiring. Ask a technical hiring lead one specific question about evaluating evidence before proposing a demo."],
+    "handoff": ["handoff", "LinkedIn outreach handoff", "Draft the founder note for a fictional engineering lead. The agreed ask is one question. Next, check the wording and the approved link before sending."],
+    "records": [
+      ["tone", "marketing", "procedural", "LinkedIn founder tone", "Write a short, warm note with a concrete reason for contacting the recipient and only one ask."],
+      ["evidence", "marketing", "semantic", "Product positioning evidence", "Describe the workflow in terms of comparable interview evidence and a human hiring decision. Confirm claims before publishing."],
+      ["assets", "marketing", "working", "LinkedIn card assets", "The public event card needs a headline, a dark background, and a square portrait crop."],
+      ["noise", "product", "working", "LinkedIn positioning screenshot", "Capture a UI screenshot and verify that the empty state is usable at narrow widths."],
+      ["demo", "marketing", "episodic", "Demo dry run", "The sample demo used a fictional role and a synthetic candidate."]
+    ],
+    "tasks": [
+      {"query": "LinkedIn outreach positioning founder tone", "gold": ["angles", "tone"]},
+      {"query": "LinkedIn outreach handoff", "gold": ["handoff"]},
+      {"query": "eyewitness substantiation", "gold": ["evidence"]},
+      {"query": "sponsorship invoice VAT", "gold": []}
+    ]
+  },
+  {
+    "project": "research-pilot",
+    "domain": "evaluation",
+    "note": "Synthetic Research Notebook.md",
+    "old": ["old-eval", "Scaling-aware RL evaluation", "Select the largest run by its final return and publish a single score."],
+    "update": ["evaluation", "Scaling-aware RL evaluation protocol", "Compare scaling-aware RL at matched compute budgets. Report return per budget and uncertainty across independent seeds."],
+    "handoff": ["handoff", "Explainable AI and scaling-aware RL handoff", "The fidelity sanity-check plan is ready. Next, prepare matched compute comparisons and record seed allocation before executing."],
+    "records": [
+      ["fidelity", "evaluation", "procedural", "Explainable AI fidelity sanity check", "Measure sensitivity under controlled feature perturbations. Separate explanation fidelity from subjective plausibility."],
+      ["hypothesis", "evaluation", "semantic", "Scaling-aware RL compute allocation hypothesis", "A staged compute allocation may match a fixed budget baseline; this remains a hypothesis until repeated seeds are available."],
+      ["slides", "communication", "working", "Explainable AI evaluation slides", "Use a neutral chart palette and reserve the last slide for discussion questions."],
+      ["plots", "evaluation", "decision", "Evaluation plots", "Use aligned axes and label units on each panel."],
+      ["dataset", "evaluation", "working", "Dataset preparation", "Reserve a held-out split before the first run."]
+    ],
+    "tasks": [
+      {"query": "scaling-aware RL matched compute protocol", "gold": ["evaluation", "hypothesis"]},
+      {"query": "Explainable AI fidelity sanity check", "gold": ["fidelity"]},
+      {"query": "stochastic replication spread", "gold": ["evaluation", "hypothesis"]},
+      {"query": "mortgage escrow amortization", "gold": []}
+    ]
+  },
+  {
+    "project": "engineering-pilot",
+    "domain": "architecture",
+    "note": "Synthetic Engineering Log.md",
+    "old": ["old-decision", "Search index write path", "Write the SQLite index on every edit and consider it the durable source."],
+    "update": ["decision", "SQLite search index decision", "Treat Markdown as canonical. Build the disposable SQLite search index from a validated project snapshot."],
+    "handoff": ["handoff", "SQLite index migration handoff", "The first migration test passed on synthetic notes. Next, rerun crash recovery and validate the clean rebuild before merging."],
+    "records": [
+      ["recovery", "architecture", "procedural", "SQLite index crash recovery", "Rebuild a corrupt index from Markdown and compare active records before and after the operation."],
+      ["lock", "architecture", "decision", "Storage write coordination", "Use a cooperative file lock around canonical writes and publish revisions atomically."],
+      ["noise", "release", "working", "SQLite index migration release banner", "Reserve a short maintenance banner and prepare a blank release checklist."],
+      ["cleanup", "architecture", "working", "Temporary fixtures cleanup", "Each test owns an isolated vault and disposes of it on exit."],
+      ["compat", "architecture", "semantic", "Supported runtimes", "The prototype uses Python and a local SQLite build with FTS5."]
+    ],
+    "tasks": [
+      {"query": "SQLite search index decision", "gold": ["decision", "recovery"]},
+      {"query": "SQLite index migration handoff", "gold": ["handoff"]},
+      {"query": "mutual exclusion concurrency", "gold": ["lock"]},
+      {"query": "wedding venue deposit", "gold": []}
+    ]
+  }
+]
