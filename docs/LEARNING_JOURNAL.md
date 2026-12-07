@@ -41,3 +41,11 @@ External memory gives a new process durable evidence via a project, ID, and revi
 ### Provenance, review, and evidence
 
 A revision identifies bytes in a managed record at a point in its history. A note path is a pointer that can become stale, and a digest can help identify which version was actually read. An approval means a reviewer accepted a specific revision under the workflow. It does not validate unrelated citations or protect arbitrary edits by actors with direct vault write access. Phase 1.5 rejects in-place content edits to reviewed agent records so a successor makes new evidence reviewable. The benchmark measured record selection and observed the approval steps. A downstream trial must independently score what the model cited and whether the result was correct.
+
+## v0.2.0 — Temporary retrieval and provenance
+
+The legacy adapter distinguishes reading a file from admitting its contents to context. A descriptor-relative open narrows the filesystem path, a digest identifies the reviewed bytes, and the optional heading narrows the relevant text. These checks serve different purposes. A digest says the bytes still match the approved copy. It does not say the claim is true or current.
+
+Legacy BM25 lives in a SQLite in-memory table. Its statistics come from the approved passages in that invocation. Managed BM25 ranks canonical records with lifecycle and trust metadata in a per-project cache. The renderer puts managed records first and applies a shared budget to the final packet. This keeps storage policy separate from relevance ranking.
+
+A project glossary adds explicit lexical alternatives. It is interpretable and fast to change. Its coverage depends on the chosen phrases, and a broad alternative can dilute context. On the [synthetic held-out queries](LEGACY_EVALUATION.md), the glossary recovered five more required records, added about 40 estimated tokens per context, and still missed a paraphrase. A downstream LLM study would need separate task scoring and actual model token counts.

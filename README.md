@@ -43,12 +43,10 @@ docs/            Architecture, integration, and operational documentation
 
 The [Obsidian integration proposal](docs/OBSIDIAN_INTEGRATION.md) documents how to use the existing knowledge index and what to verify before production activation. See the [architecture](docs/ARCHITECTURE.md), [ChatGPT bridge](docs/CHATGPT_BRIDGE.md), and [evaluation](docs/EVALUATION.md) for the Phase 1 design.
 
-## Private GitHub setup
+## GitHub source and releases
 
-After installing GitHub CLI, sign in and verify the account before creating the remote. From the repository directory, run the last command after the account's owner has been confirmed and a local commit exists. [GitHub CLI authentication](https://cli.github.com/manual/gh_auth_login) · [Private repository creation](https://cli.github.com/manual/gh_repo_create)
+The [AXIOM source repository](https://github.com/borangundogan/axiom-agentic) is public by owner request. Verify the active GitHub CLI account before publishing release updates. Keep the vault, machine configuration, and approval files outside tracked paths. [GitHub CLI authentication](https://cli.github.com/manual/gh_auth_login)
 
-```bash
-gh auth login --hostname github.com --web --git-protocol https
-gh api user --jq '.login'
-gh repo create axiom --private --source=. --remote=origin --push
-```
+## Approved legacy notes
+
+Use the [legacy allowlist guide](docs/OBSIDIAN_INTEGRATION.md#v020-local-legacy-context) for optional read-only excerpts and the hosted-context boundary. See [holdout results](docs/LEGACY_EVALUATION.md) and the [codebase walkthrough](docs/CODEBASE_GUIDE.md).

@@ -14,6 +14,17 @@ INDEX_VERSION = 2
 MAX_QUERY_TERMS = 32
 
 
+def query_terms(query: str) -> list[str]:
+    if len(query) > 4000:
+        raise AxiomError("search query exceeds 4,000 characters")
+    tokens = re.findall(r"[^\W_]+", unicodedata.normalize("NFC", query))
+    return list(dict.fromkeys(tokens))[:MAX_QUERY_TERMS]
+
+
+def literal_match(query: str) -> str:
+    return " OR ".join(f'"{term}"' for term in query_terms(query))
+
+
 def connect(state: Path, project: str) -> sqlite3.Connection:
     path = checked_path(state, f"{project}.sqlite3")
     for suffix in ("-journal", "-shm", "-wal"):
@@ -61,14 +72,12 @@ def query_index(state: Path, records: dict[str, Memory], filters: Filters, query
             connection.execute("INSERT INTO snapshot VALUES (?)", (digest,))
         conditions = []
         values: list[str | int] = []
-        if len(query) > 4000:
-            raise AxiomError("search query exceeds 4,000 characters")
+        match = literal_match(query)
         if query.strip():
-            terms = list(dict.fromkeys(re.findall(r"[^\W_]+", unicodedata.normalize("NFC", query))))
-            if not terms:
+            if not match:
                 return []
             conditions.append("memory MATCH ?")
-            values.append(" OR ".join(f'"{term}"' for term in terms[:MAX_QUERY_TERMS]))
+            values.append(match)
         for column, value in (
             ("domain", filters.domain), ("kind", filters.memory_type),
             ("lifecycle", filters.lifecycle),

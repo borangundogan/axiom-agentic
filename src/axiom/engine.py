@@ -15,6 +15,7 @@ from .models import (
     Budget, Filters, Lifecycle, Memory, MemoryInput, MemoryType, ReindexReport, SessionUpdate, Settings,
     Slug, TRUSTED, Verification, now,
 )
+from .legacy import Audience, expand_query, legacy_search
 from .retrieval import query_index
 from .storage import (
     AxiomError, MAX_NOTE_BYTES, MAX_SESSION_BYTES, NAMESPACE, atomic_write, checked_path,
@@ -384,14 +385,24 @@ class MemoryEngine:
                 if lifecycle is None or memory.lifecycle == lifecycle
             ]
 
-    def build_context(self, filters: Filters, query: str, *, budget: int | None = None) -> str:
+    def build_context(
+        self, filters: Filters, query: str, *, budget: int | None = None,
+        legacy_manifest: Path | None = None, legacy_audience: Audience = "local",
+        glossary: Path | None = None,
+    ) -> str:
         from .context import render_context
 
         cap = TypeAdapter(Budget).validate_python(
             self.settings.context_budget if budget is None else budget
         )
         active = Filters.model_validate({**filters.model_dump(), "lifecycle": Lifecycle.ACTIVE})
-        return render_context(active.project, self.search_memory(active, query), cap)
+        if glossary is not None:
+            query = expand_query(self.vault, active.project, glossary, query)
+        excerpts = () if legacy_manifest is None else tuple(legacy_search(
+            self.vault, self.settings.vault_id, active.project, legacy_manifest, query,
+            active.limit, audience=legacy_audience,
+        ))
+        return render_context(active.project, self.search_memory(active, query), cap, legacy=excerpts)
 
     def navigation(self) -> dict[str, str | bool | None]:
         target = self.settings.index_note

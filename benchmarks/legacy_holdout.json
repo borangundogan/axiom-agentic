@@ -1,0 +1,45 @@
+{
+  "research": {
+    "notes": {
+      "fidelity": ["Perturbation checks", "Compare feature attribution fidelity on masked inputs and use a randomized network as a control."],
+      "calibration": ["Calibration diagnostics", "Use a reliability diagram and report calibration error on the held-out split."],
+      "compute": ["Compute matching", "Match cumulative environment interactions across compute budgets and estimate uncertainty over independent seeds."],
+      "figures": ["Figure labeling", "Use a grayscale palette with legends and labeled axes."]
+    },
+    "glossary": {
+      "sanity check": ["randomized", "fidelity"],
+      "confidence agreement": ["calibration"],
+      "compute parity": ["budgets", "interactions"],
+      "chart": ["diagram"]
+    },
+    "heldout": [
+      ["perturbation fidelity for attribution", ["fidelity"]],
+      ["sanity check with disrupted weights", ["fidelity"]],
+      ["confidence agreement by bucket", ["calibration"]],
+      ["compute parity across policies", ["compute"]],
+      ["chart palette and axes", ["figures"]],
+      ["budget allocation under financing covenant", []]
+    ]
+  },
+  "engineering": {
+    "notes": {
+      "locking": ["Write coordination", "Use an advisory flock to serialize writers around atomic Markdown replacement."],
+      "recovery": ["Index rebuild", "Rebuild the FTS5 index from Markdown after corruption and verify active records."],
+      "exports": ["Output portability", "Export JSON with relative source paths and revisions."],
+      "release": ["Release notes", "Publish a deployment changelog for the new version."]
+    },
+    "glossary": {
+      "mutual exclusion": ["flock", "serialize"],
+      "derived cache": ["rebuild", "fts5"],
+      "record snapshot": ["export", "json"]
+    },
+    "heldout": [
+      ["atomic replacement around writers", ["locking"]],
+      ["mutual exclusion between workers", ["locking"]],
+      ["restore a broken derived cache", ["recovery"]],
+      ["record snapshot for machine transfer", ["exports"]],
+      ["tag ceremony and rollout memo", ["release"]],
+      ["wedding venue deposit", []]
+    ]
+  }
+}

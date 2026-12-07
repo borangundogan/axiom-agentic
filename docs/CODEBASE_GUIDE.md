@@ -1,0 +1,154 @@
+# AXIOM codebase guide
+
+This walkthrough describes the `v0.2.0` source. The plain command follows the managed-memory path. The optional switches bring approved legacy sources and a project glossary into the flow.
+
+## Repository tree
+
+```text
+.
+├── .gitignore
+├── AGENTS.md
+├── CHANGELOG.md
+├── README.md
+├── pyproject.toml
+├── uv.lock
+├── benchmarks/
+│   ├── fixtures.json
+│   ├── legacy_holdout.json
+│   ├── legacy_run.py
+│   ├── phase15.json
+│   ├── phase15.py
+│   ├── run.py
+│   └── session.example.json
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── CHATGPT_BRIDGE.md
+│   ├── CODEBASE_GUIDE.md
+│   ├── DECISIONS.md
+│   ├── DEPLOYMENT.md
+│   ├── DEVELOPMENT_LOG.md
+│   ├── EVALUATION.md
+│   ├── HANDOFF.md
+│   ├── LEARNING_JOURNAL.md
+│   ├── LEGACY_EVALUATION.md
+│   ├── MEMORY_SCHEMA.md
+│   ├── OBSIDIAN_INTEGRATION.md
+│   ├── PHASE_1_5_VALIDATION.md
+│   ├── ROADMAP.md
+│   └── SECURITY.md
+├── src/
+│   └── axiom/
+│       ├── __init__.py
+│       ├── cli.py
+│       ├── context.py
+│       ├── engine.py
+│       ├── legacy.py
+│       ├── models.py
+│       ├── retrieval.py
+│       └── storage.py
+└── tests/
+    ├── conftest.py
+    ├── test_bridge_cli.py
+    ├── test_legacy.py
+    └── test_memory.py
+```
+
+The tree includes this documentation update. The virtual environment, Git internals, machine configuration, databases, and generated files are excluded.
+
+## Codebase counts
+
+| Scope | Python files | Physical lines | Function definitions | Classes |
+| --- | ---: | ---: | ---: | ---: |
+| Package in `src/axiom` | 8 | 1,531 | 75 | 24 |
+| Tests and fixtures | 4 | 576 | 37 | 0 |
+| Benchmark scripts | 3 | 402 | 15 | 0 |
+| Total | 15 | 2,509 | 127 | 24 |
+
+There are eight production modules including the package initializer, three test case modules, one shared fixture module, and 28 collected pytest cases. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
+
+## What to open in Visual Studio Code
+
+| File | Responsibility |
+| --- | --- |
+| [pyproject.toml](../pyproject.toml#L13) and [uv.lock](../uv.lock) | Package metadata, executable entry point, dependencies, and resolved package versions. The runtime depends on Pydantic and PyYAML. SQLite FTS5 comes from Python's SQLite build. |
+| [cli.py](../src/axiom/cli.py#L49) | Defines commands and arguments, loads local configuration, builds filters, dispatches methods, and prints results or concise errors. |
+| [models.py](../src/axiom/models.py#L54) | Validates project slugs, paths, memory bodies, source references, lifecycle, session packets, configuration, and filters. |
+| [engine.py](../src/axiom/engine.py#L47) | Owns memory operations and transitions, project scans, revision history, batch import, effective lifecycle, and search coordination. |
+| [storage.py](../src/axiom/storage.py#L24) | Handles file checks, size-limited reads, Markdown and YAML serialization, ownership markers, atomic writes, and the cooperating vault lock. |
+| [retrieval.py](../src/axiom/retrieval.py#L17) | Creates and refreshes the derived per-project SQLite index, compiles literal keyword queries, filters records, and ranks candidates. |
+| [context.py](../src/axiom/context.py#L43) | Renders quoted Markdown excerpts and provenance within an estimated token budget. |
+| [legacy.py](../src/axiom/legacy.py#L183) | Validates project and vault approvals, reads pinned sections through read-only file descriptors, builds an ephemeral index, and expands queries using an optional glossary. |
+| [__init__.py](../src/axiom/__init__.py) | Marks the Python package. |
+| [tests/](../tests) | Provides temporary vault fixtures and verifies persistence, path boundaries, review, retrieval, and the installed CLI. |
+| [benchmarks/](../benchmarks) | Contains reproducible synthetic inputs, evaluation scripts, and a sample session packet. |
+| [README.md](../README.md) and [AGENTS.md](../AGENTS.md) | Explain installation and usage, plus workspace rules for memory scope, review, and handoffs. |
+| [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [SECURITY.md](SECURITY.md), and [MEMORY_SCHEMA.md](MEMORY_SCHEMA.md) | Explain the architecture, rationale, trust boundaries, and stored record format. |
+| [OBSIDIAN_INTEGRATION.md](OBSIDIAN_INTEGRATION.md) and [CHATGPT_BRIDGE.md](CHATGPT_BRIDGE.md) | Explain navigation, the proposed legacy-content boundary, and reviewed exchange with chat sessions. |
+| [EVALUATION.md](EVALUATION.md), [PHASE_1_5_VALIDATION.md](PHASE_1_5_VALIDATION.md), and [LEARNING_JOURNAL.md](LEARNING_JOURNAL.md) | Record benchmark methods, pilot evidence, limitations, and worked architecture examples. |
+| [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), [CHANGELOG.md](../CHANGELOG.md), [ROADMAP.md](ROADMAP.md), and [HANDOFF.md](HANDOFF.md) | Track implementation, releases, future scope, and the current research handoff. |
+
+## Module dependencies
+
+The arrows point from a caller or importer to its dependency. `context.py`'s reference to the search result type is enabled only during type checking.
+
+```mermaid
+flowchart LR
+    entry["pyproject.toml · axiom executable"] --> cli["cli.py"]
+    cli --> engine["engine.py"]
+    cli --> models["models.py"]
+    cli --> storage["storage.py"]
+    engine --> models
+    engine --> storage
+    engine --> retrieval["retrieval.py"]
+    engine --> legacy["legacy.py"]
+    legacy --> retrieval
+    legacy --> storage
+    legacy --> models
+    legacy --> sqlite
+    engine --> context["context.py"]
+    retrieval --> storage
+    retrieval --> models
+    retrieval --> sqlite["SQLite FTS5"]
+    storage --> models
+    storage --> yaml["PyYAML"]
+    models --> pydantic["Pydantic"]
+    context -. "SearchHit type only" .-> engine
+```
+
+## Follow a real command
+
+`axiom context --task "explainable AI"` requires a local config with a default project. With a config that has no default, add `--project research-pilot`. `python -m axiom.cli` leads to the same entry point as the packaged executable.
+
+1. [`main()` in cli.py](../src/axiom/cli.py#L279) parses the command and prints the return value of [`_run()`](../src/axiom/cli.py#L174). [`_config_path()`](../src/axiom/cli.py#L138) resolves `--config`, then `AXIOM_CONFIG`, then the default config path. [`load_settings()`](../src/axiom/storage.py#L170) reads and validates the config. The [engine constructor](../src/axiom/engine.py#L48) checks the selected vault's ownership marker.
+2. [The context branch](../src/axiom/cli.py#L216) builds `Filters` for one project, an active lifecycle, and the requested or configured limit. [`build_context()`](../src/axiom/engine.py#L388) validates the budget, keeps the active lifecycle filter, and calls [`search_memory()`](../src/axiom/engine.py#L362).
+3. Under the [vault lock](../src/axiom/storage.py#L178), [`_indexed()`](../src/axiom/engine.py#L348) calls [`_scan()`](../src/axiom/engine.py#L64) for the project's managed records. [`decode_memory()`](../src/axiom/storage.py#L97) validates YAML and body text. [`_effective()`](../src/axiom/engine.py#L114) applies accepted supersession relationships. The engine hashes the accepted records and passes the resulting snapshot digest to SQLite.
+4. [`query_index()`](../src/axiom/retrieval.py#L56) reuses the derived index if the snapshot matches and refreshes it otherwise. In [query construction](../src/axiom/retrieval.py#L75), the text becomes a literal `"explainable" OR "AI"` FTS expression. The query [filters and ranks](../src/axiom/retrieval.py#L81) by lifecycle, verification tier, title/body/tag-weighted BM25, recency, and ID, then applies the limit.
+5. [`_indexed()`](../src/axiom/engine.py#L359) joins ranked IDs to validated memory records and relative paths. [`render_context()`](../src/axiom/context.py#L43) quotes source material, adds the record ID, revision, path, and optional source references, and checks its byte-based budget before each excerpt. The caller receives Markdown.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as cli.main / _run
+    participant E as MemoryEngine
+    participant M as Managed Markdown
+    participant F as SQLite FTS5
+    participant R as render_context
+    U->>C: axiom context --task "explainable AI"
+    C->>E: settings, active project filters, query, budget
+    E->>M: lock, scan and validate project records
+    M-->>E: Markdown bodies and metadata
+    E->>F: effective lifecycle, snapshot digest and literal terms
+    F-->>E: filtered and ranked IDs
+    E->>R: hits with paths and revisions
+    R-->>U: bounded, quoted Markdown
+```
+
+## Design patterns and trade-offs
+
+- **Authoritative Markdown and a derived index.** People can read the durable records in Obsidian. Rebuilding SQLite recovers search state from those files. Current reads scan and parse a whole managed project before SQLite decides whether to refresh the index.
+- **Validated data and thin adapters.** Pydantic defines the data contract. The CLI and renderer handle input and output while `MemoryEngine` owns behavior. This makes the rules usable from tests and alternative entry points.
+- **Versioned records and explicit review.** Stable IDs, revision snapshots, and supersession preserve history. Imported drafts need review before retrieval. Direct filesystem writes and session authorization still rely on local operating-system permissions and trusted operator access.
+- **Deterministic lexical selection.** FTS5 offers fast term matching and inspectable ranking. It misses unseen synonyms. Trust-first ranking can also put a broad confirmed result before a closer unverified one.
+- **Separate navigation and retrieval.** Obsidian's index supports human navigation. The default command searches AXIOM-managed records. Explicit owner approval can add excerpts from legacy notes without adding those bodies to the managed index.
+
+With `--glossary`, [`expand_query()`](../src/axiom/legacy.py#L70) adds project-specific alternatives before either lookup. With `--legacy-manifest`, [`legacy_search()`](../src/axiom/legacy.py#L183) validates vault identity, project, section, and digest, then searches a temporary index. The renderer gives managed records first use of the shared budget. See the [security boundary and usage](OBSIDIAN_INTEGRATION.md#v020-local-legacy-context).

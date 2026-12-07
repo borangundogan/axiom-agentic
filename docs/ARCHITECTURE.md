@@ -18,7 +18,7 @@ flowchart LR
 
 ## Storage and navigation
 
-The implementation repo, private configuration, external search state, and Obsidian knowledge are distinct stores. `AXIOM/Start Here.md` provides the link into the owner's navigation. The only paths the engine reads for memory are its owned namespace under the selected vault. Project identifiers are validated and choose physical subdirectories and per-project indexes. Domains and tags describe material within a project. See the [integration proposal](OBSIDIAN_INTEGRATION.md).
+The implementation repo, private configuration, external search state, and Obsidian knowledge are distinct stores. `AXIOM/Start Here.md` provides the link into the owner's navigation. The default managed-memory search scans only its owned namespace under the selected vault. Project identifiers are validated and choose physical subdirectories and per-project indexes. Domains and tags describe material within a project. See the [integration proposal](OBSIDIAN_INTEGRATION.md).
 
 ```text
 AXIOM/
@@ -44,3 +44,27 @@ A Markdown adapter renders bounded, quoted excerpts with IDs, revisions, and sou
 Scanning and hashing a whole managed project on retrieval favors immediate visibility of manual note edits over throughput. Project indexes are rebuilt as a unit when the digest changes. Measure cold and warm lookup latency and scan size before adding incremental fingerprints or an explicit synchronization watcher. The file lock protects cooperating local processes. Obsidian edits and sync clients can race with filesystem operations, and they do not participate in the AXIOM revision protocol. Use the CLI for changes that need durable history and review.
 
 Verified notes can outrank better lexical matches. Full Markdown excerpts can drop to a shortened top result when the budget is tight. Persistent provenance helps users validate claims but does not confer truth on source content.
+
+## Source walkthrough
+
+The [codebase guide](CODEBASE_GUIDE.md) maps the tracked repository, module dependencies, and the exact `axiom context` execution path in v0.2.0. Markdown remains the source of truth. SQLite accelerates matching and ranking, and the renderer controls what text reaches the prompt.
+
+Phase 1.5 tightened review integrity for imported sessions and handoffs and aligned Unicode normalization between the corpus and queries. The [realistic pilot](PHASE_1_5_VALIDATION.md) exposed misses on paraphrases, which motivates comparing the lexical baseline with explicit project glossary terms on held-out queries. The [Obsidian integration design](OBSIDIAN_INTEGRATION.md) keeps legacy text retrieval separate from the persistent managed index.
+
+## Scoped legacy context in v0.2.0
+
+A context command can opt in to an explicit legacy allowlist. The adapter checks project and vault identity, opens each permitted path relative to the vault descriptor, verifies its digest, and extracts the approved section. An optional project glossary expands terms for both retrieval paths.
+
+```mermaid
+flowchart LR
+    Q[Context command] --> G[Optional project glossary]
+    G --> M[Managed FTS5 and active lifecycle filter]
+    G --> L[Approved legacy paths and headings]
+    L --> D[Read-only file descriptors and SHA-256]
+    D --> E[Ephemeral FTS5 passages]
+    M --> R[Shared budget and quoted provenance]
+    E --> R
+    R --> S[Markdown on stdout]
+```
+
+Managed records retain their existing canonical and derived storage model. Legacy passages use memory scoped to one invocation. Hosted-mode output requires separate approval on each selected legacy source. See [the configuration guide](OBSIDIAN_INTEGRATION.md), [holdout results](LEGACY_EVALUATION.md), and [future private deployment](DEPLOYMENT.md).

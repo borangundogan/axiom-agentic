@@ -87,6 +87,10 @@ def _parser() -> argparse.ArgumentParser:
         if name == "context":
             command.add_argument("--task", help="task keywords (alternative to positional query)")
             command.add_argument("--budget", type=int, help="estimated token budget")
+            command.add_argument("--legacy-manifest", type=Path, help="local file of approved legacy sources")
+            command.add_argument("--legacy-audience", choices=["local", "hosted"],
+                                 help="use hosted only with individually approved sources")
+            command.add_argument("--glossary", type=Path, help="local project glossary for query expansion")
         else:
             command.add_argument("--status", choices=[*list(Lifecycle), "all"], default="active")
 
@@ -218,7 +222,13 @@ def _run(args) -> str:
         if command == "context":
             if args.query and args.task:
                 raise AxiomError("use a positional query or --task")
-            return engine.build_context(filters, args.task or args.query, budget=args.budget)
+            if args.legacy_audience and not args.legacy_manifest:
+                raise AxiomError("--legacy-audience requires --legacy-manifest")
+            return engine.build_context(
+                filters, args.task or args.query, budget=args.budget,
+                legacy_manifest=args.legacy_manifest, legacy_audience=args.legacy_audience or "local",
+                glossary=args.glossary,
+            )
         hits = engine.list_memories(filters) if command == "list" else engine.search_memory(filters, args.query)
         return _json([_dump(hit) for hit in hits])
     if command == "get":

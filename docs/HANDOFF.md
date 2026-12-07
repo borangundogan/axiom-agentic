@@ -7,3 +7,17 @@ The live AXIOM landing link resolves to `000 - Index.md`. Seven sampled hashes m
 The Cernia outreach, XAI/scaling-aware RL, and engineering continuity pilots each exercised create, edit, history, import, approval, supersession, context, and handoff recovery across CLI processes. On 12 realistic synthetic queries, domain-scoped FTS delivered 9 of 13 required records, 42.9% precision, zero stale selections, and 264.3 mean estimated tokens. Full project history had 13.5% precision, 100% recall, 12 stale selections, and 891.0 mean estimated tokens. Six simulated approvals were required. Zero user record reviews and zero LLM calls occurred during the measurements.
 
 Run `.venv/bin/python -m pytest`, `.venv/bin/python benchmarks/run.py`, and `.venv/bin/python benchmarks/phase15.py`. Review the [results and architectural limitations](PHASE_1_5_VALIDATION.md) and [legacy read proposal](OBSIDIAN_INTEGRATION.md). Next, obtain explicit approval for a few approved source notes and compare keyword plus glossary retrieval with held-out prompts, followed by a blinded cross-session task study. Gate Phase 2 exposure on scoped read access and a separate review boundary.
+
+## Release preparation and codebase walkthrough
+
+Phase 1 is annotated as `v0.1.0` at `191d3bc`. Phase 1.5 is annotated as `v0.1.1` at `6d602aa`. Their regression suites passed with 17 and 20 tests respectively. The release audit covered both snapshots, and the Git ignore check covered local configuration, generated state, and vault data. The [codebase guide](CODEBASE_GUIDE.md) maps the baseline source and traces the actual context request through the CLI, Markdown, FTS5, and the renderer.
+
+The legacy adapter starts after the existing commits and tags are verified on the owner's approved remote. Plan to test approved local note contents with disposable fixtures and to keep the live vault and persistent AXIOM index outside those tests. Compare held-out queries with and without a small project glossary. Report delivered excerpts, relevance, stale selections, size, and latency independently of model task performance.
+
+## v0.2.0 release
+
+The owner authenticated GitHub as `@borangundogan` and chose [borangundogan/axiom-agentic](https://github.com/borangundogan/axiom-agentic) as the public source repository. Phase 1 and Phase 1.5 were pushed and verified at their annotated tags before adapter implementation. The release audit treats the vault, machine configuration, and approved content as local assets.
+
+The CLI supports opt-in, digest-pinned and section-scoped legacy evidence, separate hosted-context consent, and an optional project glossary. The adapter opens selected files read-only, indexes approved text only in memory, and emits quoted excerpts with provenance under the shared context budget. It rejects changed content, and users can update approvals after reviewing a source again. **28 regression tests passed.** The [held-out synthetic comparison](LEGACY_EVALUATION.md) recovered 9/10 required excerpts with the glossary and 4/10 with literal search. Neither run delivered a stale source or called a model. The live vault was excluded from adapter execution.
+
+Next, approve a small real local-only manifest, build a separately scored evaluation set, and evaluate task outcomes before broadening model access. The [deployment plan](DEPLOYMENT.md) covers private access and storage for a later service; this milestone runs locally.

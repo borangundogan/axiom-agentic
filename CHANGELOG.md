@@ -1,0 +1,24 @@
+# Changelog
+
+## v0.2.0 — Read-only Obsidian content retrieval
+
+- Added project-scoped, pinned legacy source approvals with a separate hosted-context consent field.
+- Added descriptor-relative read-only opens, ephemeral FTS5, and excerpts with source path, heading, line range, and digest.
+- Added optional project glossaries and a held-out synthetic evaluation with eight legacy regression tests.
+- Added a future private deployment plan and release documentation.
+- Added an educational walkthrough of the Phase 1.5 implementation with a repository inventory, source references, and Mermaid diagrams.
+
+## v0.1.1 — Phase 1.5
+
+- Validated Cernia outreach, academic research, and engineering continuity with synthetic pilot data.
+- Protected reviewed agent records from in-place content changes and required explicit review for evidence labels.
+- Normalized query and index text consistently before SQLite FTS5 tokenization.
+- Documented real-workflow retrieval limitations and the proposed scoped read-only legacy adapter.
+- Passed 20 regression tests.
+
+## v0.1.0 — Phase 1
+
+- Implemented validated Markdown memories, revisions, supersession, draft imports, handoffs, and a project-scoped CLI.
+- Added a rebuildable SQLite FTS5 index and bounded context rendering.
+- Linked an AXIOM landing note to the existing Obsidian navigation.
+- Passed 17 regression tests.
