@@ -6,6 +6,7 @@
 - Added optional exact-byte preview and approval for local conversation imports.
 - Documented ChatGPT Web commissioning, owner-triggered exchange, and a future event-driven Memory Manager.
 - Verified a synthetic round trip between signed-in ChatGPT Web and Codex using the manual Web bridge and Codex MCP.
+- Verified the native synthetic round trip through the private OpenAI Secure MCP Tunnel. Both directions used exact owner-approved revisions and temporary recipient-specific disclosure.
 
 ## v0.3.1 — Verified cross-agent memory transfer
 

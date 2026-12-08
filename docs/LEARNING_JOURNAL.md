@@ -74,7 +74,7 @@ The signed-in smoke test demonstrates two kinds of fidelity. The model omitted p
 
 ## v0.4.0 — Web transport and selective capture
 
-A tunnel carries messages to a local process. Workspace permissions decide who can attach and use the plugin. AXIOM separately checks the project and exact digest of an active record. A read-only startup guard catches an accidental proposal grant before a model sees the tool schema. The same stdout packet can be tested locally while Web account access is unresolved. [Web pilot](CHATGPT_WEB_FEASIBILITY.md)
+A tunnel carries messages to a local process. Workspace permissions decide who can attach and use the plugin. AXIOM separately checks the project and exact digest of an active record. A read-only startup guard catches an accidental proposal grant before a model sees the tool schema. Native tests verified the tunnel and browser paths in addition to the local SDK probe. Refreshing ChatGPT's tool list after restarting the AXIOM child kept the catalog aligned with temporary proposal permissions. [Web pilot](CHATGPT_WEB_FEASIBILITY.md)
 
 The local byte estimate measures only AXIOM's retrieval packet. A Web model request also includes tool schemas, history, and protocol metadata. Time for local setup, first retrieval, warm reads, tunnel transit, and model output should be measured separately. Without hosted counters, the local estimate cannot establish model token consumption.
 

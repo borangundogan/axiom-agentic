@@ -108,7 +108,7 @@ flowchart LR
     Active -->|Separate grant| Pin["Recipient and revision pin"]
 ```
 
-The local read-only profile is tested over real SDK stdio. The Web and tunnel nodes describe the planned connection; account eligibility and hosted calls require a separate check. An accidental proposal grant causes the read-only server to refuse startup. The manual path can use the same draft store and exact review while retaining the owner's explicit copy and disclosure decision. See the [Web pilot runbook](CHATGPT_WEB_FEASIBILITY.md) and [conversation workflow](CHATGPT_BRIDGE.md).
+The local read-only profile is tested over real SDK stdio. The private Web plugin also completed native reads and one approved synthetic proposal over the tunnel. An accidental proposal grant causes the read-only server to refuse startup. The owner temporarily used a separate proposal profile, then restored the original launcher before testing the return read. The manual path uses the same draft store and exact review with an explicit copy and disclosure decision. See the [Web pilot runbook](CHATGPT_WEB_FEASIBILITY.md) and [conversation workflow](CHATGPT_BRIDGE.md).
 
 ## Owner review and client handoffs
 
