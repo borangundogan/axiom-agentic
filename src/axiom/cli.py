@@ -11,6 +11,7 @@ from uuid import UUID
 
 from pydantic import TypeAdapter, ValidationError
 
+from .context import add_context_options, configured_context
 from .engine import MemoryEngine
 from .models import (
     Digest, Filters, Lifecycle, MemoryExport, MemoryInput, MemoryType, SessionUpdate, SourceReference,
@@ -89,7 +90,7 @@ def _parser() -> argparse.ArgumentParser:
         if name == "context":
             command.add_argument("--task", help="task keywords (alternative to positional query)")
             command.add_argument("--budget", type=int, help="estimated token budget")
-            command.add_argument("--compact-context", action="store_true", help="quote short passages across sources")
+            add_context_options(command)
             command.add_argument("--legacy-manifest", type=Path, help="local file of approved legacy sources")
             command.add_argument("--legacy-audience", choices=["local", "hosted"],
                                  help="use hosted only with individually approved sources")
@@ -194,7 +195,8 @@ def _run(args) -> str:
                               default_project=args.default_project)
         return _json({"config": str(config.absolute()), **settings.model_dump(mode="json")})
 
-    ranker = (configured_ranker(args.retrieval_mode, args.embedding_model, args.min_similarity)
+    ranker = (configured_ranker(args.retrieval_mode, args.embedding_model, args.min_similarity,
+                               answerability=args.answerability_gate)
               if args.command in {"search", "context"} else None)
     engine = MemoryEngine(load_settings(config), ranker=ranker)
     settings = engine.settings
@@ -237,6 +239,7 @@ def _run(args) -> str:
                 legacy_manifest=args.legacy_manifest, legacy_audience=args.legacy_audience or "local",
                 glossary=args.glossary,
                 compact=args.compact_context,
+                options=configured_context(args, ranker),
             )
         hits = engine.list_memories(filters) if command == "list" else engine.search_memory(filters, args.query)
         return _json([_dump(hit) for hit in hits])

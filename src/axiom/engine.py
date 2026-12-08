@@ -12,8 +12,9 @@ from uuid import UUID, uuid4, uuid5
 from pydantic import TypeAdapter
 import yaml
 
+from .context import ContextOptions, render_context
 from .models import (
-    Budget, Filters, Lifecycle, Memory, MemoryInput, MemoryType, ReindexReport, SessionUpdate, Settings,
+    MAX_CONTEXT_BUDGET, Budget, Filters, Lifecycle, Memory, MemoryInput, MemoryType, ReindexReport, SessionUpdate, Settings,
     Slug, TRUSTED, Verification, now,
 )
 from .legacy import Audience, expand_query, legacy_search
@@ -413,12 +414,9 @@ class MemoryEngine:
         legacy_manifest: Path | None = None, legacy_audience: Audience = "local",
         glossary: Path | None = None,
         compact: bool = False,
+        options: ContextOptions = ContextOptions(),
     ) -> str:
-        from .context import render_context
-
-        cap = TypeAdapter(Budget).validate_python(
-            self.settings.context_budget if budget is None else budget
-        )
+        cap = self.context_cap(filters.project, budget)
         active = Filters.model_validate({**filters.model_dump(), "lifecycle": Lifecycle.ACTIVE})
         if glossary is not None:
             query = expand_query(self.vault, active.project, glossary, query)
@@ -427,16 +425,23 @@ class MemoryEngine:
             active.limit, audience=legacy_audience,
         ))
         return render_context(active.project, self.search_memory(active, query), cap, legacy=excerpts,
-                              compact_query=query if compact else None)
+                              compact_query=query if compact else None, query=query, options=options)
+
+    def context_cap(self, project: str, budget: int | None, *, server_limit: int | None = None) -> int:
+        limit = min(server_limit or MAX_CONTEXT_BUDGET, self.settings.project_budget_caps.get(project, MAX_CONTEXT_BUDGET))
+        default = limit if server_limit is not None else min(limit, self.settings.context_budget)
+        cap = TypeAdapter(Budget).validate_python(default if budget is None else budget)
+        if cap > limit:
+            raise AxiomError("requested budget exceeds the project or agent limit")
+        return cap
 
     def build_disclosed_context(
         self, filters: Filters, query: str, *, budget: int, approved: dict[UUID, str],
         compact: bool = False,
+        options: ContextOptions = ContextOptions(),
     ) -> str:
         """Render only exact approved managed revisions, with no writes to the vault."""
-        from .context import render_context
-
-        cap = TypeAdapter(Budget).validate_python(budget)
+        cap = self.context_cap(filters.project, budget)
         active = Filters.model_validate({**filters.model_dump(), "lifecycle": Lifecycle.ACTIVE})
         with service_lock(self.state):
             if marker_id(self.vault) != self.settings.vault_id:
@@ -444,7 +449,8 @@ class MemoryEngine:
             hits, _ = self._indexed(active, query, state=self.state, allowed=approved)
             if marker_id(self.vault) != self.settings.vault_id:
                 raise AxiomError("vault changed during disclosure")
-        return render_context(active.project, hits, cap, compact_query=query if compact else None)
+        return render_context(active.project, hits, cap, compact_query=query if compact else None,
+                              query=query, options=options)
 
     def navigation(self) -> dict[str, str | bool | None]:
         target = self.settings.index_note

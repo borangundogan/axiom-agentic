@@ -1,6 +1,12 @@
 # Changelog
 
-## v0.5.0 — Candidate
+## v0.5.1 — Candidate
+
+- Add an optional dense or hybrid answerability gate calibrated on separate development queries.
+- Add exact sentence and adjacent-passage context, adaptive selection, model tokenizer accounting and configurable project and agent caps.
+- Compare retrieval and actual local answers across seven context budgets. Preserve BM25 and whole-record context as defaults.
+
+## v0.5.0 — Local intelligent retrieval
 
 - Add optional offline E5 semantic ranking and BM25/E5 reciprocal rank fusion for managed memory. Keep BM25 as the default.
 - Add opt-in extractive context with source provenance, exact passage deduplication, and a shared budget.

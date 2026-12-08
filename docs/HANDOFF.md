@@ -1,5 +1,13 @@
 # AXIOM handoff
 
+## v0.5.1 reliable retrieval candidate
+
+The approved v0.5.0 commit `eede2be` is on `main` and the annotated `v0.5.0` tag. The original evaluation files were copied to a local archive with a verified SHA-256 manifest. The v0.5.1 work is on `codex/v0.5.1-reliable-retrieval`.
+
+The candidate adds a conservative answerability trial, independent sentence and adjacent-passage modes, optional adaptive allocation, a local tokenizer, and layers for project and agent budget caps. The benchmark calibrates against prior queries and measures a separate holdout from 350 through 16,384 tokens. The owner can review the [evaluation](RELIABLE_RETRIEVAL.md) and [future architecture notes](RETRIEVAL_RESEARCH.md) before publication. BM25 and whole-record context remain the defaults.
+
+All 48 local regressions passed. An actual SDK stdio request with E5, the gate, adaptive passages and the Qwen tokenizer returned the approved number and its staging qualification, withheld evidence on an unrelated question, enforced the project cap and excluded foreign and unapproved content.
+
 ## v0.5.0 intelligent retrieval candidate
 
 The approved v0.4.1 commit `69d67fa` is on `main` and the annotated `v0.4.1` tag. The original conversation-transfer evidence was archived locally with a verified digest manifest. The v0.5.0 review candidate is on `codex/v0.5.0-intelligent-retrieval`.

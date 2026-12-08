@@ -1,5 +1,13 @@
 # Learning journal
 
+## v0.5.1 — When retrieval should stop or abstain
+
+High cosine similarity measures topical closeness. A wide score margin suggests one result stands out, while overlap in meaningful words can corroborate an exact request. The development sweep showed that stricter thresholds also reject relevant evidence, including paraphrases. Fit these choices on development queries and reserve a fresh set for the report. An unsupported request can mention all the right entities and still ask for a fact the notes never state.
+
+Context allocation has a separate job. A qualification such as “staging only” may sit one sentence after its number. Adjacent spans make it possible to preserve the qualification and its source together, at a higher cost than a single sentence. Record coverage, exact fact coverage, and answer correctness track three different losses.
+
+The local tokenizer measures the evidence packet. The embedding tokenizer truncates each item during ranking and the answer model uses a separate window for the complete input and output. A 16,384-token cap can still produce a small packet when the selected evidence is short. A high cap is space available for information, rather than a target to fill. [Budget study](RELIABLE_RETRIEVAL.md)
+
 ## v0.5.0 — Retrieval and context quality
 
 A ranking and a context packet answer different questions. Ranking asks which records may help. Packing asks which records and facts fit. The real pilot's 80% recall came from one ranked record being dropped from its packet. Raising the budget restored that record in the local replay. Reporting the two measurements separately locates the failure.

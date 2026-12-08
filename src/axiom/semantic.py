@@ -8,6 +8,7 @@ from pathlib import Path
 import sqlite3
 
 from .models import Filters, Memory, TRUSTED
+from .relevance import AnswerabilityGate, RelevanceSignals, anchors, measure_relevance
 from .retrieval import query_index, query_terms
 from .storage import AxiomError, checked_path
 
@@ -22,6 +23,8 @@ def add_retrieval_options(parser) -> None:
     parser.add_argument("--embedding-model", type=Path, help="directory containing local E5 ONNX assets")
     parser.add_argument("--min-similarity", type=float, default=DEFAULT_SIMILARITY,
                         help="minimum cosine similarity for dense candidates")
+    parser.add_argument("--answerability-gate", action="store_true",
+                        help="abstain when dense or hybrid candidates have weak evidence")
 
 
 class E5Encoder:
@@ -73,6 +76,14 @@ class E5Encoder:
             raise AxiomError("the local model returned non-finite embeddings")
         return normalized
 
+    def score_passages(self, query: str, passages: list[str]) -> list[float]:
+        q = self.encode([query], prefix="query")[0]
+        scores = []
+        for start in range(0, len(passages), 16):
+            vectors = self.encode(passages[start:start + 16], prefix="passage")
+            scores.extend(float(value) for value in vectors @ q)
+        return scores
+
 
 def reciprocal_rank_fusion(*rankings: list[str]) -> list[str]:
     scores: dict[str, float] = defaultdict(float)
@@ -83,12 +94,14 @@ def reciprocal_rank_fusion(*rankings: list[str]) -> list[str]:
 
 
 class SemanticRanker:
-    def __init__(self, mode: str, encoder: E5Encoder, similarity: float = DEFAULT_SIMILARITY):
+    def __init__(self, mode: str, encoder: E5Encoder, similarity: float = DEFAULT_SIMILARITY, *,
+                 gate: AnswerabilityGate | None = None):
         if mode not in {"dense", "hybrid"} or not -1 <= similarity <= 1:
             raise AxiomError("invalid semantic retrieval mode or cosine threshold")
         self.mode = mode
         self.encoder = encoder
         self.similarity = similarity
+        self.gate = gate
 
     def _vectors(self, state: Path, project: str, records: dict[str, Memory], digest: str):
         path = checked_path(state, f"{project}.dense.sqlite3")
@@ -115,8 +128,14 @@ class SemanticRanker:
             return {key: blob for key, blob in db.execute("SELECT id, value FROM vectors") if key in records}
 
     def rank(self, state: Path, records: dict[str, Memory], filters: Filters, query: str, digest: str) -> list[str]:
+        ranked, signals = self.rank_with_signals(state, records, filters, query, digest, measure=self.gate is not None)
+        return [] if self.gate is not None and signals is not None and not self.gate.accepts(signals) else ranked
+
+    def rank_with_signals(
+        self, state: Path, records: dict[str, Memory], filters: Filters, query: str, digest: str, *, measure: bool = True,
+    ) -> tuple[list[str], RelevanceSignals | None]:
         if not query.strip():
-            return query_index(state, records, filters, query, digest)
+            return query_index(state, records, filters, query, digest), None
         terms = query_terms(query)
         eligible = {key: row for key, row in records.items() if (
             (filters.lifecycle is None or row.lifecycle == filters.lifecycle)
@@ -126,7 +145,7 @@ class SemanticRanker:
         # Refresh the snapshot even when the last eligible record was revoked.
         vectors = self._vectors(state, filters.project, eligible, digest)
         if not terms or not eligible:
-            return []
+            return [], None
         np = self.encoder.np
         q = self.encoder.encode([query], prefix="query")[0]
         cosine = {key: float(np.dot(q, np.frombuffer(blob, dtype="<f4"))) for key, blob in vectors.items()}
@@ -138,16 +157,23 @@ class SemanticRanker:
 
         dense = sorted((key for key, score in cosine.items() if score >= self.similarity),
                        key=lambda key: (*trust(key), -cosine[key], key))[:filters.limit]
-        if self.mode == "dense":
-            return dense
-        lexical = query_index(state, records, filters, query, digest)
-        fused = reciprocal_rank_fusion(lexical, dense)
-        return sorted(fused, key=trust)[:filters.limit]
+        ranked = dense
+        if self.mode == "hybrid":
+            lexical = query_index(state, records, filters, query, digest)
+            ranked = sorted(reciprocal_rank_fusion(lexical, dense), key=trust)[:filters.limit]
+        signals = None if not measure else measure_relevance(
+            anchors(query), [f"{records[key].title}\n{records[key].content[:4000]}" for key in ranked], cosine, ranked,
+        )
+        return ranked, signals
 
 
-def configured_ranker(mode: str, directory: Path | None, similarity: float) -> SemanticRanker | None:
+def configured_ranker(mode: str, directory: Path | None, similarity: float, *,
+                      answerability: bool = False) -> SemanticRanker | None:
     if mode == "bm25":
+        if answerability:
+            raise AxiomError("the answerability gate requires dense or hybrid retrieval")
         return None
     if directory is None:
         raise AxiomError("select a local model directory with --embedding-model")
-    return SemanticRanker(mode, E5Encoder(directory.expanduser()), similarity)
+    return SemanticRanker(mode, E5Encoder(directory.expanduser()), similarity,
+                          gate=AnswerabilityGate() if answerability else None)

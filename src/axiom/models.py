@@ -49,7 +49,8 @@ def validate_note_path(value: str) -> str:
 Content = Annotated[str, StringConstraints(max_length=100_000), AfterValidator(clean_body)]
 NotePath = Annotated[str, StringConstraints(max_length=400), AfterValidator(validate_note_path)]
 Limit = Annotated[int, Field(ge=1, le=200)]
-Budget = Annotated[int, Field(ge=128, le=20_000)]
+MAX_CONTEXT_BUDGET = 20_000
+Budget = Annotated[int, Field(ge=128, le=MAX_CONTEXT_BUDGET)]
 
 
 class Model(BaseModel):
@@ -177,6 +178,7 @@ class Settings(Model):
     default_project: Slug | None = None
     retrieval_limit: Limit = 8
     context_budget: Budget = 1800
+    project_budget_caps: dict[Slug, Budget] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def separate_storage(self) -> "Settings":
