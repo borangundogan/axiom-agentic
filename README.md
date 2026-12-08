@@ -50,3 +50,7 @@ The [AXIOM source repository](https://github.com/borangundogan/axiom-agentic) is
 ## Approved legacy notes
 
 Use the [legacy allowlist guide](docs/OBSIDIAN_INTEGRATION.md#v020-local-legacy-context) for optional read-only excerpts and the hosted-context boundary. See [holdout results](docs/LEGACY_EVALUATION.md) and the [codebase walkthrough](docs/CODEBASE_GUIDE.md).
+
+## Local MCP preview
+
+Install the optional MCP dependencies with `uv sync --locked --extra mcp`. The [MCP guide](docs/MCP_LOCAL.md) covers a synthetic Codex or Claude Code profile, disclosure pins, and the separate owner review path.

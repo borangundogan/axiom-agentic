@@ -1,17 +1,18 @@
 # AXIOM codebase guide
 
-This walkthrough describes the `v0.2.0` source. The plain command follows the managed-memory path. The optional switches bring approved legacy sources and a project glossary into the flow.
+This walkthrough describes the v0.3.0 candidate. The existing CLI handles local managed and legacy context. The MCP entry point uses the same engine for explicitly approved managed context.
 
 ## Repository tree
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── regression.yml
 ├── .gitignore
 ├── AGENTS.md
 ├── CHANGELOG.md
 ├── README.md
-├── pyproject.toml
-├── uv.lock
 ├── benchmarks/
 │   ├── fixtures.json
 │   ├── legacy_holdout.json
@@ -31,11 +32,16 @@ This walkthrough describes the `v0.2.0` source. The plain command follows the ma
 │   ├── HANDOFF.md
 │   ├── LEARNING_JOURNAL.md
 │   ├── LEGACY_EVALUATION.md
+│   ├── MCP_LOCAL.md
+│   ├── MCP_PERMISSIONS.md
 │   ├── MEMORY_SCHEMA.md
 │   ├── OBSIDIAN_INTEGRATION.md
 │   ├── PHASE_1_5_VALIDATION.md
+│   ├── PILOT_PROTOCOL.md
+│   ├── RELEASE_REVIEW.md
 │   ├── ROADMAP.md
 │   └── SECURITY.md
+├── pyproject.toml
 ├── src/
 │   └── axiom/
 │       ├── __init__.py
@@ -43,14 +49,17 @@ This walkthrough describes the `v0.2.0` source. The plain command follows the ma
 │       ├── context.py
 │       ├── engine.py
 │       ├── legacy.py
+│       ├── mcp_server.py
 │       ├── models.py
 │       ├── retrieval.py
 │       └── storage.py
-└── tests/
-    ├── conftest.py
-    ├── test_bridge_cli.py
-    ├── test_legacy.py
-    └── test_memory.py
+├── tests/
+│   ├── conftest.py
+│   ├── test_bridge_cli.py
+│   ├── test_legacy.py
+│   ├── test_mcp.py
+│   └── test_memory.py
+└── uv.lock
 ```
 
 The tree includes this documentation update. The virtual environment, Git internals, machine configuration, databases, and generated files are excluded.
@@ -59,18 +68,18 @@ The tree includes this documentation update. The virtual environment, Git intern
 
 | Scope | Python files | Physical lines | Function definitions | Classes |
 | --- | ---: | ---: | ---: | ---: |
-| Package in `src/axiom` | 8 | 1,531 | 75 | 24 |
-| Tests and fixtures | 4 | 576 | 37 | 0 |
+| Package in `src/axiom` | 9 | 1,734 | 85 | 28 |
+| Tests and fixtures | 5 | 753 | 48 | 0 |
 | Benchmark scripts | 3 | 402 | 15 | 0 |
-| Total | 15 | 2,509 | 127 | 24 |
+| Total | 17 | 2,889 | 148 | 28 |
 
-There are eight production modules including the package initializer, three test case modules, one shared fixture module, and 28 collected pytest cases. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
+There are nine production modules including the package initializer, four test case modules, one shared fixture module, and 32 collected pytest cases with the MCP extra installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
 
 ## What to open in Visual Studio Code
 
 | File | Responsibility |
 | --- | --- |
-| [pyproject.toml](../pyproject.toml#L13) and [uv.lock](../uv.lock) | Package metadata, executable entry point, dependencies, and resolved package versions. The runtime depends on Pydantic and PyYAML. SQLite FTS5 comes from Python's SQLite build. |
+| [pyproject.toml](../pyproject.toml#L13) and [uv.lock](../uv.lock) | Package metadata, executable entry point, dependencies, and resolved package versions. Pydantic and PyYAML support the base runtime. The optional MCP extra installs the official Python SDK v2. The lock pins the tested SDK to 2.3.0. SQLite FTS5 comes from Python's SQLite build. |
 | [cli.py](../src/axiom/cli.py#L49) | Defines commands and arguments, loads local configuration, builds filters, dispatches methods, and prints results or concise errors. |
 | [models.py](../src/axiom/models.py#L54) | Validates project slugs, paths, memory bodies, source references, lifecycle, session packets, configuration, and filters. |
 | [engine.py](../src/axiom/engine.py#L47) | Owns memory operations and transitions, project scans, revision history, batch import, effective lifecycle, and search coordination. |
@@ -78,8 +87,9 @@ There are eight production modules including the package initializer, three test
 | [retrieval.py](../src/axiom/retrieval.py#L17) | Creates and refreshes the derived per-project SQLite index, compiles literal keyword queries, filters records, and ranks candidates. |
 | [context.py](../src/axiom/context.py#L43) | Renders quoted Markdown excerpts and provenance within an estimated token budget. |
 | [legacy.py](../src/axiom/legacy.py#L183) | Validates project and vault approvals, reads pinned sections through read-only file descriptors, builds an ephemeral index, and expands queries using an optional glossary. |
+| [mcp_server.py](../src/axiom/mcp_server.py#L88) | Loads a fixed operator policy, publishes typed stdio tools, and stages validated session packets outside the vault. |
 | [__init__.py](../src/axiom/__init__.py) | Marks the Python package. |
-| [tests/](../tests) | Provides temporary vault fixtures and verifies persistence, path boundaries, review, retrieval, and the installed CLI. |
+| [tests/](../tests) | Verifies persistence, review, retrieval, and the installed CLI. [test_mcp.py](../tests/test_mcp.py#L32) launches a real stdio server with the SDK client. |
 | [benchmarks/](../benchmarks) | Contains reproducible synthetic inputs, evaluation scripts, and a sample session packet. |
 | [README.md](../README.md) and [AGENTS.md](../AGENTS.md) | Explain installation and usage, plus workspace rules for memory scope, review, and handoffs. |
 | [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [SECURITY.md](SECURITY.md), and [MEMORY_SCHEMA.md](MEMORY_SCHEMA.md) | Explain the architecture, rationale, trust boundaries, and stored record format. |
@@ -94,6 +104,10 @@ The arrows point from a caller or importer to its dependency. `context.py`'s ref
 ```mermaid
 flowchart LR
     entry["pyproject.toml · axiom executable"] --> cli["cli.py"]
+    mcp["axiom-mcp · mcp_server.py"] --> engine
+    mcp --> models
+    mcp --> storage
+    mcp --> sdk["Official MCP Python SDK"]
     cli --> engine["engine.py"]
     cli --> models["models.py"]
     cli --> storage["storage.py"]
@@ -120,10 +134,10 @@ flowchart LR
 `axiom context --task "explainable AI"` requires a local config with a default project. With a config that has no default, add `--project research-pilot`. `python -m axiom.cli` leads to the same entry point as the packaged executable.
 
 1. [`main()` in cli.py](../src/axiom/cli.py#L279) parses the command and prints the return value of [`_run()`](../src/axiom/cli.py#L174). [`_config_path()`](../src/axiom/cli.py#L138) resolves `--config`, then `AXIOM_CONFIG`, then the default config path. [`load_settings()`](../src/axiom/storage.py#L170) reads and validates the config. The [engine constructor](../src/axiom/engine.py#L48) checks the selected vault's ownership marker.
-2. [The context branch](../src/axiom/cli.py#L216) builds `Filters` for one project, an active lifecycle, and the requested or configured limit. [`build_context()`](../src/axiom/engine.py#L388) validates the budget, keeps the active lifecycle filter, and calls [`search_memory()`](../src/axiom/engine.py#L362).
+2. [The context branch](../src/axiom/cli.py#L216) builds `Filters` for one project, an active lifecycle, and the requested or configured limit. [`build_context()`](../src/axiom/engine.py#L396) validates the budget, keeps the active lifecycle filter, and calls [`search_memory()`](../src/axiom/engine.py#L370).
 3. Under the [vault lock](../src/axiom/storage.py#L178), [`_indexed()`](../src/axiom/engine.py#L348) calls [`_scan()`](../src/axiom/engine.py#L64) for the project's managed records. [`decode_memory()`](../src/axiom/storage.py#L97) validates YAML and body text. [`_effective()`](../src/axiom/engine.py#L114) applies accepted supersession relationships. The engine hashes the accepted records and passes the resulting snapshot digest to SQLite.
 4. [`query_index()`](../src/axiom/retrieval.py#L56) reuses the derived index if the snapshot matches and refreshes it otherwise. In [query construction](../src/axiom/retrieval.py#L75), the text becomes a literal `"explainable" OR "AI"` FTS expression. The query [filters and ranks](../src/axiom/retrieval.py#L81) by lifecycle, verification tier, title/body/tag-weighted BM25, recency, and ID, then applies the limit.
-5. [`_indexed()`](../src/axiom/engine.py#L359) joins ranked IDs to validated memory records and relative paths. [`render_context()`](../src/axiom/context.py#L43) quotes source material, adds the record ID, revision, path, and optional source references, and checks its byte-based budget before each excerpt. The caller receives Markdown.
+5. [`_indexed()`](../src/axiom/engine.py#L367) joins ranked IDs to validated memory records and relative paths. [`render_context()`](../src/axiom/context.py#L43) quotes source material, adds the record ID, revision, path, and optional source references, and checks its byte-based budget before each excerpt. The caller receives Markdown.
 
 ```mermaid
 sequenceDiagram
@@ -152,3 +166,12 @@ sequenceDiagram
 - **Separate navigation and retrieval.** Obsidian's index supports human navigation. The default command searches AXIOM-managed records. Explicit owner approval can add excerpts from legacy notes without adding those bodies to the managed index.
 
 With `--glossary`, [`expand_query()`](../src/axiom/legacy.py#L70) adds project-specific alternatives before either lookup. With `--legacy-manifest`, [`legacy_search()`](../src/axiom/legacy.py#L183) validates vault identity, project, section, and digest, then searches a temporary index. The renderer gives managed records first use of the shared budget. See the [security boundary and usage](OBSIDIAN_INTEGRATION.md#v020-local-legacy-context).
+
+
+## Follow an MCP request
+
+The installed `axiom-mcp` executable runs [`main()`](../src/axiom/mcp_server.py#L141), which calls [`load_server()`](../src/axiom/mcp_server.py#L50) to match vault identity and select external service state. [`make_server()`](../src/axiom/mcp_server.py#L88) registers tool schemas and the SDK handles discovery and JSON-RPC.
+
+For a read, [`memory_context()`](../src/axiom/mcp_server.py#L107) checks the project and limit before calling [`build_disclosed_context()`](../src/axiom/engine.py#L415). The [service lock](../src/axiom/storage.py#L198) protects the external cache. [`_indexed()`](../src/axiom/engine.py#L348) computes active lifecycle and drops any record missing an exact disclosure pin before passing data to FTS5. The existing renderer bounds the quoted Markdown. The structured reply contains project, token cap, and context.
+
+When granted, [`propose_memory()`](../src/axiom/mcp_server.py#L128) delegates to [`stage_proposal()`](../src/axiom/mcp_server.py#L67). It constructs a `SessionUpdate`, derives a stable ID from content and project, and writes once to external state. Existing [CLI import](../src/axiom/engine.py#L267) and [owner review](../src/axiom/engine.py#L315) handle transitions into canonical memory. A fresh client uses the operator's updated disclosure policy. See [running the local adapter](MCP_LOCAL.md).

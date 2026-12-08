@@ -175,15 +175,33 @@ def load_settings(config: Path) -> Settings:
 
 
 @contextmanager
-def vault_lock(vault: Path, expected_id: UUID) -> Iterator[None]:
-    if marker_id(vault) != expected_id:
-        raise AxiomError("vault does not match the configured ownership marker")
-    lock = checked_path(vault, NAMESPACE, ".lock")
+def _exclusive_lock(lock: Path) -> Iterator[None]:
     flags = os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK
     with os.fdopen(os.open(lock, flags, 0o600), "r+") as stream:
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
             raise AxiomError("expected a regular lock file")
         fcntl.flock(stream, fcntl.LOCK_EX)
+        yield
+
+
+@contextmanager
+def vault_lock(vault: Path, expected_id: UUID) -> Iterator[None]:
+    if marker_id(vault) != expected_id:
+        raise AxiomError("vault does not match the configured ownership marker")
+    with _exclusive_lock(checked_path(vault, NAMESPACE, ".lock")):
         if marker_id(vault) != expected_id:
             raise AxiomError("vault changed while acquiring the lock")
+        yield
+
+
+@contextmanager
+def service_lock(state: Path) -> Iterator[None]:
+    """Keep cooperating service state in an owner-only directory outside the vault."""
+    state.mkdir(parents=True, mode=0o700, exist_ok=True)
+    if state.resolve() != state:
+        raise AxiomError("service state must use its resolved path")
+    info = state.stat()
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise AxiomError("service state must be private to the current user")
+    with _exclusive_lock(checked_path(state, ".lock")):
         yield

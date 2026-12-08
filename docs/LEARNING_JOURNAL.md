@@ -55,3 +55,11 @@ A project glossary adds explicit lexical alternatives. It is interpretable and f
 A meaningful retrieval comparison freezes the glossary before reading independent cases. Precision measures how much delivered evidence was useful. Recall measures how much required evidence survived selection and the final budget. A glossary can improve either score or make a context worse by admitting extra records. Measure what reaches the packet, since a ranked result can be omitted during rendering.
 
 AXIOM now has three distinct future trust boundaries in its design. Read access controls which evidence can leave a source. Draft-write controls which proposals can enter an inbox. Owner approval controls which evidence becomes active. Authenticating one caller cannot substitute for those per-operation decisions, and a review should attach to exact bytes and a revision rather than a mutable draft name.
+
+## v0.3.0 — What the MCP boundary enforces
+
+A stdio client starts a process and exchanges typed messages instead of connecting to a network service. Tool discovery advertises shapes and hints. Authorization still belongs at invocation time, where the server can check the actual project and operation.
+
+A digest pin grants disclosure to specific bytes. It is separate from semantic verification and from owner approval to make a record active. A draft can be valid enough to stage and still be unavailable to reads. The proposal ID lets retries refer to the same packet. The owner can review the imported record in a separate process, and an external disclosure grant governs future hosts.
+
+Reusing search logic avoids a second interpretation of active and superseded memory. Writable service state is separated from canon. The server can return a useful context packet using a derived index and a bounded renderer while its reads leave managed Markdown unchanged.

@@ -19,7 +19,7 @@ from .legacy import Audience, expand_query, legacy_search
 from .retrieval import query_index
 from .storage import (
     AxiomError, MAX_NOTE_BYTES, MAX_SESSION_BYTES, NAMESPACE, atomic_write, checked_path,
-    decode_memory, encode_memory, marker_id, navigation_path, read_limited, sync_directory,
+    decode_memory, encode_memory, marker_id, navigation_path, read_limited, service_lock, sync_directory,
     vault_lock,
 )
 
@@ -345,12 +345,20 @@ class MemoryEngine:
     def list_memories(self, filters: Filters) -> list[SearchHit]:
         return self.search_memory(filters, "")
 
-    def _indexed(self, filters: Filters, query: str, *, state: Path) -> tuple[list[SearchHit], ReindexReport]:
+    def _indexed(
+        self, filters: Filters, query: str, *, state: Path, allowed: dict[UUID, str] | None = None,
+    ) -> tuple[list[SearchHit], ReindexReport]:
         records, invalid = self._scan(filters.project)
         effective = self._effective(records)
         digest = sha256()
         for record_id in sorted(records):
-            digest.update(sha256(records[record_id].raw.encode()).digest())
+            fingerprint = sha256(records[record_id].raw.encode())
+            if allowed is not None:
+                lifecycle = effective[record_id].lifecycle
+                if lifecycle != Lifecycle.ACTIVE or allowed.get(record_id) != fingerprint.hexdigest():
+                    del effective[record_id]
+                    continue
+            digest.update(fingerprint.digest())
         state.mkdir(parents=True, mode=0o700, exist_ok=True)
         matched = query_index(
             state, {str(key): value for key, value in effective.items()}, filters,
@@ -403,6 +411,22 @@ class MemoryEngine:
             active.limit, audience=legacy_audience,
         ))
         return render_context(active.project, self.search_memory(active, query), cap, legacy=excerpts)
+
+    def build_disclosed_context(
+        self, filters: Filters, query: str, *, budget: int, approved: dict[UUID, str],
+    ) -> str:
+        """Render only exact approved managed revisions, with no writes to the vault."""
+        from .context import render_context
+
+        cap = TypeAdapter(Budget).validate_python(budget)
+        active = Filters.model_validate({**filters.model_dump(), "lifecycle": Lifecycle.ACTIVE})
+        with service_lock(self.state):
+            if marker_id(self.vault) != self.settings.vault_id:
+                raise AxiomError("vault does not match the configured ownership marker")
+            hits, _ = self._indexed(active, query, state=self.state, allowed=approved)
+            if marker_id(self.vault) != self.settings.vault_id:
+                raise AxiomError("vault changed during disclosure")
+        return render_context(active.project, hits, cap)
 
     def navigation(self) -> dict[str, str | bool | None]:
         target = self.settings.index_note

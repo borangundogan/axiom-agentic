@@ -1,6 +1,12 @@
 # Changelog
 
-## v0.2.1 — Release candidate
+## v0.3.0 — Release candidate
+
+- Added a local stdio MCP adapter with scoped project access, pinned disclosure, and bounded contexts.
+- Added an opt-in proposal tool that stages existing AXIOM session packets outside canonical memory.
+- Added real stdio client regression tests and Codex and Claude Code setup instructions.
+
+## v0.2.1 — Real-world pilot and CI
 
 - Added pinned GitHub Actions regression testing with a read-only workflow token.
 - Defined the local pilot protocol, public release boundary, and future MCP capability design.

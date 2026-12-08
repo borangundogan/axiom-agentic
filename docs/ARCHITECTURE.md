@@ -72,3 +72,21 @@ Managed records retain their existing canonical and derived storage model. Legac
 ## Future tool boundary
 
 The [MCP permission design](MCP_PERMISSIONS.md) places project-scoped retrieval, draft staging, and owner review behind separate capabilities. The current CLI assumes a trusted operator. A future adapter must bind the vault, project, operation, and destination to authorization rather than model-supplied paths or labels.
+
+## Local stdio adapter in v0.3.0
+
+```mermaid
+flowchart LR
+    Client["Codex or Claude Code"] -->|JSON-RPC over stdio| MCP["AXIOM MCPServer"]
+    Policy["Operator policy"] --> MCP
+    MCP -->|Scoped read| Engine["MemoryEngine · active lifecycle and digest pins"]
+    Vault["Canonical Markdown"] --> Engine
+    Engine --> Cache["Isolated lock and FTS5 cache"]
+    Engine --> Format["Bounded Markdown formatter"]
+    Format --> MCP
+    MCP -->|Granted draft only| Spool["External proposal packets"]
+    Spool --> Owner["Owner CLI · import and review"]
+    Owner --> Vault
+```
+
+The existing engine handles ranking, lifecycle, and context. Only the operator's pinned managed records reach the MCP index. The proposal path emits the existing session-update format into external storage. The owner CLI remains responsible for creating canonical drafts and reviewing exact revisions. For setup and disclosure expectations, see the [local MCP guide](MCP_LOCAL.md).

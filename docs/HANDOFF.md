@@ -29,3 +29,13 @@ Development branch `codex/v0.2.1-pilot` starts from `v0.2.0`. The candidate adds
 The [pilot protocol](PILOT_PROTOCOL.md) separates operator-approved sources, independent evaluation queries, glossary expansion, retrieval scoring, and model task scoring. A disposable CLI walkthrough recovered managed memory plus a reviewed handoff across processes. Private pilot inputs, source pins, and results belong outside the public source checkout.
 
 The [MCP capability design](MCP_PERMISSIONS.md) separates project-scoped read access, draft proposals, and owner approval bound to an exact revision. Read-level access to legacy evidence and permission to deliver it to a hosted model are different grants. The next implementation review should verify project isolation, draft immutability, approval replay resistance, and read-service cache behavior before exposing tools.
+
+## v0.3.0 MCP candidate
+
+The owner labeled three real-note cases on the v0.2.1 pilot. Evaluation data and results stayed local. The owner then approved the exact release commit, and `v0.2.1` was verified on GitHub.
+
+The [local MCP adapter](MCP_LOCAL.md) uses the official Python SDK with stdio. Operator policy fixes projects, maximum budgets, and exact disclosure pins. Managed memory, lifecycle, and FTS5 ranking still use the existing engine. The MCP cache, lock, and proposal spool use a dedicated state directory. The server has no legacy file reader or owner approval tool. Synthetic Codex invocations exercised discovery, approved context, cross-project denial, and draft staging. A genuine SDK subprocess test checks that unpinned, changed, archived, and draft memory is withheld, and that proposals stay outside the vault.
+
+The model-facing proposal tool stages bounded unverified session packets. The owner uses the CLI to import and approve a specific revision. Disclosure to a hosted client requires its own pin for the active revision. Review the small transport and access boundary before allowing real sources. [Architecture](ARCHITECTURE.md) · [Permission design](MCP_PERMISSIONS.md)
+
+The synthetic proposal was approved through the owner CLI at revision 1. A separate exact digest pin disclosed revision 2, and a fresh Codex process retrieved the expected handoff. The local suite contains 32 tests with the MCP extra installed. The Phase 1 and legacy synthetic benchmarks reproduced their selection scores.
