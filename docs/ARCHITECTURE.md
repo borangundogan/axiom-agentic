@@ -91,6 +91,25 @@ flowchart LR
 
 The existing engine handles ranking, lifecycle, and context. Only the operator's pinned managed records reach the MCP index. The proposal path emits the existing session-update format into external storage. The owner CLI remains responsible for creating canonical drafts and reviewing exact revisions. For setup and disclosure expectations, see the [local MCP guide](MCP_LOCAL.md).
 
+## ChatGPT Web pilot boundary in v0.4.0
+
+```mermaid
+flowchart LR
+    Web["ChatGPT Web custom MCP plugin"] --> Queue["OpenAI Secure MCP Tunnel"]
+    Tunnel["Local tunnel-client"] -->|Outbound HTTPS polling| Queue
+    Tunnel -->|Local stdio| MCP["AXIOM · read-only startup guard"]
+    Policy["One project, exact pins, budget"] --> MCP
+    MCP --> Engine["Existing memory engine"]
+    Engine --> Vault["Disposable synthetic vault"]
+    Engine --> Cache["Separate MCP state"]
+    Chat["Selected chat messages"] -->|Owner saves validated JSON| Draft["Local draft inbox"]
+    Draft --> Review["Owner reviews revision and SHA-256"]
+    Review --> Active["Local active memory"]
+    Active -->|Separate grant| Pin["Recipient and revision pin"]
+```
+
+The local read-only profile is tested over real SDK stdio. The Web and tunnel nodes describe the planned connection; account eligibility and hosted calls require a separate check. An accidental proposal grant causes the read-only server to refuse startup. The manual path can use the same draft store and exact review while retaining the owner's explicit copy and disclosure decision. See the [Web pilot runbook](CHATGPT_WEB_FEASIBILITY.md) and [conversation workflow](CHATGPT_BRIDGE.md).
+
 ## Owner review and client handoffs
 
 The [v0.3.1 owner review workflow](CROSS_AGENT.md) uses the service spool as a staging boundary. Preview imports through the existing canonical engine and fingerprints the same file snapshot it displays. Approval checks the expected digest under the writer lock, and disclosure explicitly adds a pin for an exact active revision. Both clients use the same local adapter. Server processes load the updated policy on restart. [ChatGPT Web feasibility](CHATGPT_WEB_FEASIBILITY.md)

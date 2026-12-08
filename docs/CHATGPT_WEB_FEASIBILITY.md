@@ -1,24 +1,37 @@
-# ChatGPT Web integration feasibility
+# ChatGPT Web connection and validation
 
-## Start with an owner-reviewed manual bridge
+## Official connection
 
-The current AXIOM adapter is a local stdio subprocess for Codex and Claude Code. ChatGPT Web consumes remote tools through configured apps or plugins. Use the existing manual context and session exchange for now. Generate a bounded local packet, review exactly what is safe to disclose for the target conversation, and paste only the reviewed excerpt. Bring responses back as validated drafts and keep activation on the owner CLI. [ChatGPT and Codex MCP connections](https://developers.openai.com/codex/mcp) · [Local session bridge](CHATGPT_BRIDGE.md)
+The OpenAI Apps SDK uses MCP to expose a tool schema, optional interface, and authorization metadata to ChatGPT. AXIOM already has two read tools and a separate proposal capability. Start with the existing stdio server. An official Secure MCP Tunnel can launch it on this Mac and carry requests over an outbound connection. A public HTTPS endpoint is a different option. This private test requires neither a public host nor a browser extension. [Connect ChatGPT](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt) · [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
 
-```mermaid
-flowchart LR
-    Memory["Local AXIOM memory"] --> Packet["Bounded export"]
-    Packet --> Owner["Owner reviews disclosure"]
-    Owner --> Web["ChatGPT Web conversation"]
-    Web --> Session["Reviewable session draft"]
-    Session --> Inbox["AXIOM inbox"]
-    Inbox --> Review["Owner CLI approval"]
-    Review --> Memory
-```
+Three controls apply independently:
 
-## Evaluate a private connection later
+| Control | What to verify |
+| --- | --- |
+| ChatGPT account and workspace | On the web, verify that **Plugins → Add custom MCP server** is available for the selected workspace. Managed workspace roles govern creation and use. Tool permissions can allow reads while withholding writes, and Lockdown can restrict access further. Verify the signed-in workspace rather than inferring access from its subscription name. |
+| OpenAI Platform tunnel | The creating operator needs **Tunnels Read + Manage**. The runtime key and operator selecting the tunnel need **Tunnels Read + Use**. Ensure the correct Platform organization and ChatGPT workspace are associated. The tunnel runtime key stays on the local host. |
+| AXIOM data policy | The policy fixes a vault ID, project, disclosure digests, revision lifecycle, and context limit. `--read-only` refuses proposal grants even if the policy was edited. Tool descriptions and `readOnlyHint` inform ChatGPT. AXIOM checks the actual operation and project at runtime. |
 
-OpenAI documents a workspace-scoped Secure MCP Tunnel. A local tunnel client can reach a stdio or HTTP server and forwards responses to OpenAI over an outbound connection. A public HTTPS endpoint is a different deployment option. Treat either path as hosted disclosure. Confirm that the target workspace permits custom MCP and can associate the right tunnel identity. Browser reachability or network privacy does not establish approval to send particular records. [Connect and test a web integration](https://developers.openai.com/apps-sdk/deploy/connect-chatgpt) · [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+ChatGPT supports both reads and writes where permitted. Writes normally prompt for confirmation. A ChatGPT confirmation permits a tool invocation. AXIOM owner approval to activate a draft remains a separate local action. The plugin form supports anonymous, OAuth, and mixed connections. A synthetic tunnel can use anonymous MCP inside the authorized tunnel scope. A real user-data or write pilot needs a separate OAuth 2.1 design with resource metadata and token audience, expiry, and scope validation on the server. An authenticated tunnel alone does not establish per-user AXIOM identity or consent to share specific notes. [Custom MCP plugins](https://developers.openai.com/api/docs/guides/custom-mcp-server) · [Workspace controls](https://learn.chatgpt.com/docs/enterprise/apps-and-connectors) · [Plugin authentication](https://developers.openai.com/plugins/build/auth)
 
-If approved later, start with a separate synthetic tenant and a read-only tool inventory. Bind its allowlist and budget cap at AXIOM, use a dedicated state directory, and record only request IDs and outcomes in logs. Reject an unapproved project and exercise policy removal, session shutdown, output limits, and expired credentials. Verify the workspace-specific permissions and its retention independently of the connection. Add a proposal capability only after validating identity, review behavior, and authorization on the read path. Owner approval stays on the local operator path.
+## Synthetic read-only commissioning
 
-This milestone is a feasibility plan. Ordinary approved local-only sources stay in the local workflow.
+1. Pick a new private directory outside the checkout. Run `.venv/bin/python benchmarks/web_pilot.py "$PILOT_DIR"` from the checkout. It writes one synthetic vault, a fixed single-project `chatgpt-read.json`, separate SQLite state, and a local SDK trace. `PILOT_DIR` must name a directory that does not yet exist under an existing parent.
+2. Verify the workspace can add a custom MCP plugin. In [Platform tunnel settings](https://platform.openai.com/settings/organization/tunnels), check for a suitable tunnel and its exact workspace association. Before creating credentials or changing role assignments, have the owner review the scope. Keep the restricted runtime key out of chat, Git, process arguments, and evidence logs.
+3. Use the supported `tunnel-client` and its `help quickstart`. In the local stdio profile, set its command to the absolute `axiom-mcp` executable with `--policy` set to the absolute pilot `chatgpt-read.json` path and `--read-only` as the final argument. Verify `tunnel-client doctor --profile <name> --explain`, then run the profile and confirm readiness.
+4. Create a private ChatGPT plugin with **Connection → Tunnel** and the associated tunnel. Discover exactly `list_projects` and `memory_context`. Open a fresh synthetic chat and ask it to call `memory_context` with project `chatgpt-web-pilot`, query `Maple readiness`, and budget `200`. The tool response should contain `MAPLE-19`. Check denial for another project and an oversized budget. Record the observed tool results, elapsed time, and actual model usage if exposed. If the ChatGPT interface provides no token counters, record usage as unavailable and report AXIOM's estimate separately.
+5. After the read test succeeds, obtain approval for a separate, synthetic proposal profile. Verify that only `propose_memory` is added and that no activation tool exists. Stage a greeting, inspect the packet locally, and obtain approval of the previewed revision and digest. Verify retrieval from a fresh read-only Codex session after the corresponding disclosure grant. Reverse the direction with a separate Codex proposal and owner-authorized ChatGPT pin. Save actual model or tool evidence privately. Revoke pins and restart affected processes when the pilot ends or access changes.
+
+## Fallbacks and observed limits
+
+| Route | What it supports | Limitation |
+| --- | --- | --- |
+| Manual exchange | The owner copies an AXIOM session JSON from a selected chat, stages local drafts, and pastes a reviewed bounded context back into a fresh conversation. The same package format works with other clients. | Copy and inspection require human steps. Product-side tool discovery and invocation are absent. |
+| User-triggered local browser bridge | A future local tool could import a user-selected JSON export or pasted selection and preview the proposed draft. An explicit local copy action can prepare the reviewed return. | No background DOM access, browser cookies, interaction replay, or implicit localhost trust. Keep this optional until the manual path demonstrates demand. A browser extension would require a separate scoped design and approval. |
+| Responses API | An authorized API project can call MCP independently of the ChatGPT UI. | API success does not prove ChatGPT Web access. This would require its own credentials and usage approval. |
+
+The signed-in ChatGPT account exposed **Add custom MCP server** and the **Tunnel** connection option. The separate Platform tunnel page required sign-in. The tunnel association and hosted MCP discovery and invocation remain unverified. The local SDK probe verified the expected tool inventory, one pinned synthetic read, and denial of cross-project, oversized, and write calls. It returned 422 bytes, estimated at 141 context tokens, with 322 ms for process startup and discovery, 32 ms for the first retrieval, and a 2.75 ms warm median over ten calls on one Mac. The probe made zero model calls. These results measure the local MCP server only. See the [manual workflow and provenance template](CHATGPT_BRIDGE.md).
+
+A separate signed-in manual test verified both directions. An unpersonalized Temporary Chat in Instant mode produced a valid synthetic session packet. AXIOM imported it as a draft. The owner approved the exact bytes and a separate Codex policy pinned the active revision. A fresh Codex session retrieved the greeting over MCP. Another Codex session staged the return greeting, and after owner approval the operator pasted only the greeting into the same temporary chat. ChatGPT echoed it exactly. Web used manual copy and paste on both legs. Codex used MCP for retrieval and draft staging. Transcripts and records are retained outside Git.
+
+The Web echo was visible at the first verification, 7.4 seconds after dispatch. The browser did not expose actual Web token counts for these messages. Codex reported 91,606 input tokens across the two sessions, including 86,656 cached tokens, and 344 output tokens. The Codex retrieval packet itself was 437 bytes, estimated at 146 tokens. A verification label describes the quality of an assertion. It is independent of whether the owner activated and disclosed the record. The first Codex session treated `unverified` as lack of approval. A second session staged the return with that ambiguity removed from its instruction.

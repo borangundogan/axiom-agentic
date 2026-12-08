@@ -9,11 +9,11 @@ import sys
 import tempfile
 from uuid import UUID
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from .engine import MemoryEngine
 from .models import (
-    Filters, Lifecycle, MemoryExport, MemoryInput, MemoryType, SessionUpdate, SourceReference,
+    Digest, Filters, Lifecycle, MemoryExport, MemoryInput, MemoryType, SessionUpdate, SourceReference,
     Verification,
 )
 from .storage import (
@@ -98,6 +98,8 @@ def _parser() -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=f"show a memory's {'revisions' if name == 'history' else 'record'}")
         _project(command)
         command.add_argument("id", type=UUID)
+        if name == "get":
+            command.add_argument("--with-sha256", action="store_true", help="include the digest of the displayed revision")
 
     edit = commands.add_parser("edit", help="revise a record using its current revision number")
     _project(edit)
@@ -124,6 +126,7 @@ def _parser() -> argparse.ArgumentParser:
     review.add_argument("--verification", choices=list(Verification))
     review.add_argument("--reviewer", default="human")
     review.add_argument("--revision", type=int, help="current revision of the draft being reviewed")
+    review.add_argument("--sha256", help="require the digest from the reviewed snapshot")
     review.add_argument("--limit", type=int, default=30)
 
     export = commands.add_parser("export", help="write a project-scoped memory snapshot as JSON")
@@ -232,6 +235,9 @@ def _run(args) -> str:
         hits = engine.list_memories(filters) if command == "list" else engine.search_memory(filters, args.query)
         return _json([_dump(hit) for hit in hits])
     if command == "get":
+        if args.with_sha256:
+            hit, digest = engine.review_snapshot(project, args.id)
+            return _json({**_dump(hit), "sha256": digest})
         return _json(_dump(engine.get_memory(project, args.id)))
     if command == "history":
         return _json([row.model_dump(mode="json") for row in engine.history(project, args.id)])
@@ -250,7 +256,7 @@ def _run(args) -> str:
         return _json([_dump(hit) for hit in engine.import_session(bundle)])
     if command == "review":
         if args.id is None:
-            if args.approve or args.reject or args.verification or args.revision:
+            if args.approve or args.reject or args.verification or args.revision or args.sha256 is not None:
                 raise AxiomError("provide a memory ID to review")
             drafts = engine.list_memories(Filters(project=project, lifecycle=Lifecycle.DRAFT, limit=args.limit))
             return _json([_dump(hit) for hit in drafts])
@@ -259,6 +265,7 @@ def _run(args) -> str:
         return _json(_dump(engine.review(
             project, args.id, approve=args.approve, reviewer=args.reviewer,
             expected_revision=args.revision,
+            expected_sha256=TypeAdapter(Digest).validate_python(args.sha256) if args.sha256 is not None else None,
             verification=Verification(args.verification) if args.verification else None,
         )))
     if command == "export":

@@ -71,3 +71,11 @@ A revision number is useful for detecting ordinary API updates. It can miss an e
 Local MCP connectivity, authenticated model use, and cross-agent retrieval are independent observations. A connected stdio entry can still lack a signed-in client or usable model quota. Each transfer needs evidence from the proposing and receiving clients. A private network route to ChatGPT Web still carries data to a hosted model, so network reachability does not replace record approval.
 
 The signed-in smoke test demonstrates two kinds of fidelity. The model omitted punctuation when constructing its proposal. The server later returned the exact draft the owner had approved. A transport check should compare the receiving tool result to the approved revision. A model instruction-following check should compare the proposed text to the requested string. [Smoke test results](CROSS_AGENT.md#signed-in-greeting-smoke-test)
+
+## v0.4.0 — Web transport and selective capture
+
+A tunnel carries messages to a local process. Workspace permissions decide who can attach and use the plugin. AXIOM separately checks the project and exact digest of an active record. A read-only startup guard catches an accidental proposal grant before a model sees the tool schema. The same stdout packet can be tested locally while Web account access is unresolved. [Web pilot](CHATGPT_WEB_FEASIBILITY.md)
+
+The local byte estimate measures only AXIOM's retrieval packet. A Web model request also includes tool schemas, history, and protocol metadata. Time for local setup, first retrieval, warm reads, tunnel transit, and model output should be measured separately. Without hosted counters, the local estimate cannot establish model token consumption.
+
+Imported notes have two clocks. AXIOM records the import time. A curated note carries source time and provenance when the selected messages actually establish them. Exact-review digests protect the bytes the owner saw, while evidence references let the owner check what those bytes mean. [Conversation workflow](CHATGPT_BRIDGE.md)

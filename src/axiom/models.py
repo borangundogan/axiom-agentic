@@ -19,6 +19,7 @@ from pydantic import (
 )
 
 Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,62}$")]
+Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160,
                                          pattern=r"^[^\x00-\x1f\x7f]+$")]
 Agent = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80,

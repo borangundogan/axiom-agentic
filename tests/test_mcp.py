@@ -2,6 +2,7 @@ import asyncio
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -24,9 +25,9 @@ def write_policy(path, engine, config, grants, *, budget=400, state=None):
     return state
 
 
-def start_client(policy):
+def start_client(policy, *launch_options):
     command = Path(sys.executable).parent / "axiom-mcp"
-    return mcp.Client(mcp.StdioServerParameters(command=str(command), args=["--policy", str(policy)]))
+    return mcp.Client(mcp.StdioServerParameters(command=str(command), args=["--policy", str(policy), *launch_options]))
 
 
 def test_stdio_tools_scope_and_cache_are_read_only(local, record, tmp_path):
@@ -42,7 +43,7 @@ def test_stdio_tools_scope_and_cache_are_read_only(local, record, tmp_path):
     before = {p.relative_to(engine.vault): p.read_bytes() for p in engine.vault.rglob("*") if p.is_file()}
 
     async def run():
-        async with start_client(policy) as client:
+        async with start_client(policy, "--read-only") as client:
             tools = {tool.name: tool for tool in (await client.list_tools()).tools}
             assert set(tools) == {"list_projects", "memory_context"}
             assert set(tools["memory_context"].input_schema["properties"]) == {"project", "query", "budget"}
@@ -54,6 +55,9 @@ def test_stdio_tools_scope_and_cache_are_read_only(local, record, tmp_path):
             assert "blue control" in data["context"]
             assert "PRIVATE-CANARY" not in data["context"] and "OTHER-PROJECT-CANARY" not in data["context"]
             assert estimated_tokens(data["context"]) <= 400
+            assert (await client.call_tool("propose_memory", {
+                "project": "demo", "title": "Quartz write", "content": "Try to stage from a read-only launch.",
+            })).is_error
             for args in (
                 {"project": "elsewhere", "query": "quartz"},
                 {"project": "../demo", "query": "quartz"},
@@ -68,6 +72,17 @@ def test_stdio_tools_scope_and_cache_are_read_only(local, record, tmp_path):
     assert database.is_file() and (state / ".lock").is_file()
     assert b"PRIVATE-CANARY" not in database.read_bytes()
     assert not engine.state.exists()
+
+
+def test_read_only_launch_rejects_proposal_grant(local, tmp_path):
+    engine, config = local
+    policy = tmp_path / "policy.json"
+    state = write_policy(policy, engine, config, {"demo": {}, "other": {"propose": True}})
+    command = Path(sys.executable).parent / "axiom-mcp"
+    result = subprocess.run([command, "--policy", policy, "--read-only"], capture_output=True, timeout=5)
+    assert result.returncode == 2
+    assert b"cannot grant proposal access" in result.stderr
+    assert not result.stdout and not state.exists()
 
 
 def test_stdio_rechecks_digest_lifecycle_and_quotes_untrusted_text(local, record, tmp_path):

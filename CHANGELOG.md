@@ -1,6 +1,13 @@
 # Changelog
 
-## v0.3.1 — Release candidate
+## v0.4.0 — Review candidate
+
+- Added a fail-closed read-only MCP launch and a reproducible synthetic Web readiness probe.
+- Added optional exact-byte preview and approval for local conversation imports.
+- Documented ChatGPT Web commissioning, owner-triggered exchange, and a future event-driven Memory Manager.
+- Verified a synthetic round trip between signed-in ChatGPT Web and Codex using the manual Web bridge and Codex MCP.
+
+## v0.3.1 — Verified cross-agent memory transfer
 
 - Added an owner-only proposal inspection and exact-digest approval command with explicit disclosure consent.
 - Added Claude Code integration guidance, cross-agent validation steps, and a ChatGPT Web feasibility plan.

@@ -47,3 +47,13 @@ The owner approved publishing v0.3.0 at `9279856`. GitHub `main` and the annotat
 The Claude Code configuration has a project-local AXIOM entry and preserves the existing settings. A single Haiku 4.5 session retrieved a Codex greeting through MCP and staged a return greeting. Haiku omitted the final period. The owner approved the draft as written and authorized disclosure. A fresh Codex session retrieved that exact active revision. Both directions used a disposable synthetic vault and separate client disclosure policies. The test trace remained local. The [ChatGPT Web feasibility plan](CHATGPT_WEB_FEASIBILITY.md) starts with the existing manual bridge and evaluates a possible private tunnel later.
 
 For publication review, verify all 36 regressions on the candidate commit and check the branch diff for private files and configuration. Package metadata and the lockfile identify v0.3.1. The repository's license status is unchanged. The owner reviews the candidate before its merge and annotated tag.
+
+## v0.4.0 ChatGPT Web candidate
+
+The owner approved v0.3.1 at `31b2263`. GitHub `main` and the annotated tag were verified at that commit. The original cross-agent records and transcripts were copied to a private, SHA-256-verified archive outside Git. The `codex/v0.4.0-chatgpt-web` branch starts at that tag.
+
+The signed-in ChatGPT account exposes custom MCP and Tunnel setup. OpenAI Platform sign-in is still required to inspect the tunnel association. The synthetic read-only launcher and local real-stdio probe are ready. Hosted MCP discovery, invocation, and proposal permissions still require validation. The [Web runbook](CHATGPT_WEB_FEASIBILITY.md) records permissions, measurements, and fallback boundaries.
+
+The owner-reviewed manual bridge passed a synthetic round trip with signed-in ChatGPT Web and fresh Codex MCP sessions. Both active records match the respective owner-approved drafts. The Web leg used reviewed copy and paste. The [conversation workflow](CHATGPT_BRIDGE.md) prepares selective transfer with provenance and source timestamps. The [future Memory Manager design](MEMORY_MANAGER_DESIGN.md) covers event-driven local triage, review, and independently authorized disclosure.
+
+Review the candidate with 38 regression tests, local Web probe results, and CI. The next native-Web step is to verify the Platform organization and tunnel runtime permissions, then complete a synthetic read before requesting a proposal grant. No existing conversations are in the pilot corpus.

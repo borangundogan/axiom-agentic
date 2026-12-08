@@ -2,9 +2,9 @@
 
 1. **Shared persistent memory.** Local Markdown, deterministic search, CLI, reviewable exchange, handoffs, and a synthetic benchmark. Pilot the Obsidian navigation link in the approved namespace after validating the integration.
 2. **Cross-agent integration.** Exercise the same project with a second authorized agent and compare handoff quality and review effort. Consider a local MCP adapter after the manual workflow is stable.
-3. **ChatGPT Web integration.** Assess supported selective capture and context injection with explicit consent and permission boundaries.
+3. **ChatGPT Web integration.** Verify custom MCP access and the official private tunnel using the synthetic read-only profile. Gate proposals on owner review and actual permission evidence. Keep the owner-triggered exchange available for selective conversation transfer. [Web runbook](CHATGPT_WEB_FEASIBILITY.md)
 4. **Intelligent retrieval.** Establish representative retrieval tasks before comparing semantic, hybrid, reranking, and adaptive approaches.
-5. **Memory consolidation.** Evaluate duplicate suggestions, conflicting observations, time-aware knowledge, and owner-controlled consolidation.
+5. **Memory consolidation.** Evaluate duplicate suggestions, conflicting observations, time-aware knowledge, and owner-controlled consolidation. In the [future event-driven design](MEMORY_MANAGER_DESIGN.md), project policy and local triage gate classification, activation, and disclosure.
 6. **Multi-agent workflows.** Explore shared state and cross-agent coordination after establishing identity and permissions.
 7. **Self-improving workflows.** Evaluate feedback, policy improvements, and memory-based adaptation.
 8. **Research and open source.** Prepare reproducible evaluations, ablations, and public-safe synthetic artifacts for any approved release.

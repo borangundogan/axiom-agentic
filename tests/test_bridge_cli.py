@@ -125,6 +125,37 @@ def test_reviewed_agent_evidence_cannot_be_replaced_under_existing_approval(loca
     assert archived.memory.content == approved.memory.content
 
 
+def test_manual_conversation_review_binds_exact_draft_bytes(local, record, tmp_path):
+    engine, config = local
+    body = "Source message time: 2026-01-15T12:00:00Z\n\nUse the synthetic baseline."
+    item = record("Baseline decision", body, source_references=[{
+        "kind": "url", "target": "https://example.org/conversations/synthetic", "fragment": "Decision message",
+    }])
+    bundle = tmp_path / "conversation.json"
+    bundle.write_text(json.dumps(packet(record, records=[item])), encoding="utf-8")
+    command = [Path(sys.executable).parent / "axiom", "--config", config]
+
+    def run(*args, expected=0):
+        result = subprocess.run([*command, *args], capture_output=True, text=True, timeout=5)
+        assert result.returncode == expected, result.stderr
+        return result.stdout if expected == 0 else result.stderr
+
+    imported, = json.loads(run("import", bundle, "--project", "demo"))
+    key = imported["memory"]["id"]
+    preview = json.loads(run("get", key, "--with-sha256"))
+    assert preview["memory"]["content"] == body
+    assert preview["memory"]["source_references"][0]["fragment"] == "Decision message"
+    path = engine.vault / preview["path"]
+    original = path.read_text(encoding="utf-8")
+    path.write_text(original.replace("synthetic baseline", "edited baseline"), encoding="utf-8")
+    approve = ("review", key, "--approve", "--revision", "1", "--sha256", preview["sha256"])
+    assert "draft digest changed" in run(*approve, expected=2)
+    assert "No matching active memory" in run("context", "--task", "baseline")
+    path.write_text(original, encoding="utf-8")
+    assert json.loads(run(*approve))["memory"]["revision"] == 2
+    assert "Use the synthetic baseline." in run("context", "--task", "baseline")
+
+
 def test_legacy_agent_draft_cannot_inherit_a_trusted_label(local, record):
     engine, _ = local
     imported, = engine.import_session(SessionUpdate.model_validate(packet(record)))

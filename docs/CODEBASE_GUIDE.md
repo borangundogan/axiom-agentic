@@ -1,6 +1,6 @@
 # AXIOM codebase guide
 
-This walkthrough describes the v0.3.1 candidate. The existing CLI handles local managed and legacy context. The MCP entry point uses the same engine for explicitly approved managed context.
+This walkthrough describes the v0.4.0 candidate. The CLI handles local managed and legacy context, plus digest-bound review of selected conversation imports. The MCP entry point uses the same engine for explicitly approved managed context.
 
 ## Repository tree
 
@@ -20,7 +20,8 @@ This walkthrough describes the v0.3.1 candidate. The existing CLI handles local 
 │   ├── phase15.json
 │   ├── phase15.py
 │   ├── run.py
-│   └── session.example.json
+│   ├── session.example.json
+│   └── web_pilot.py
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CHATGPT_BRIDGE.md
@@ -36,6 +37,7 @@ This walkthrough describes the v0.3.1 candidate. The existing CLI handles local 
 │   ├── LEGACY_EVALUATION.md
 │   ├── MCP_LOCAL.md
 │   ├── MCP_PERMISSIONS.md
+│   ├── MEMORY_MANAGER_DESIGN.md
 │   ├── MEMORY_SCHEMA.md
 │   ├── OBSIDIAN_INTEGRATION.md
 │   ├── PHASE_1_5_VALIDATION.md
@@ -72,12 +74,12 @@ The tree includes this documentation update. The virtual environment, Git intern
 
 | Scope | Python files | Physical lines | Function definitions | Classes |
 | --- | ---: | ---: | ---: | ---: |
-| Package in `src/axiom` | 10 | 1,878 | 91 | 28 |
-| Tests and fixtures | 6 | 848 | 55 | 0 |
-| Benchmark scripts | 3 | 402 | 15 | 0 |
-| Total | 19 | 3,128 | 161 | 28 |
+| Package in `src/axiom` | 10 | 1,889 | 91 | 28 |
+| Tests and fixtures | 6 | 894 | 58 | 0 |
+| Benchmark scripts | 4 | 503 | 18 | 0 |
+| Total | 20 | 3,286 | 167 | 28 |
 
-There are ten production modules including the package initializer, five test case modules, one shared fixture module, and 36 collected pytest cases with the MCP extra installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
+There are ten production modules including the package initializer, five test case modules, one shared fixture module, and 38 collected pytest cases with the MCP extra installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
 
 ## What to open in Visual Studio Code
 
@@ -92,10 +94,10 @@ There are ten production modules including the package initializer, five test ca
 | [context.py](../src/axiom/context.py#L43) | Renders quoted Markdown excerpts and provenance within an estimated token budget. |
 | [legacy.py](../src/axiom/legacy.py#L183) | Validates project and vault approvals, reads pinned sections through read-only file descriptors, builds an ephemeral index, and expands queries using an optional glossary. |
 | [mcp_owner.py](../src/axiom/mcp_owner.py#L73) | Runs operator-only proposal inspection, same-digest approval, and explicit policy pinning. |
-| [mcp_server.py](../src/axiom/mcp_server.py#L93) | Loads a fixed operator policy, publishes typed stdio tools, and stages validated session packets outside the vault. |
+| [mcp_server.py](../src/axiom/mcp_server.py#L92) | Loads a fixed operator policy, publishes typed stdio tools, and refuses proposal grants in a read-only launch. |
 | [__init__.py](../src/axiom/__init__.py) | Marks the Python package. |
 | [tests/](../tests) | Verifies persistence, review, retrieval, and the installed CLI. [test_mcp.py](../tests/test_mcp.py#L32) launches a real stdio server with the SDK client. |
-| [benchmarks/](../benchmarks) | Contains reproducible synthetic inputs, evaluation scripts, and a sample session packet. |
+| [benchmarks/](../benchmarks) | Contains reproducible synthetic inputs, evaluation scripts, and a sample session packet. [web_pilot.py](../benchmarks/web_pilot.py) prepares a disposable read-only profile and measures real local MCP calls without a model. |
 | [README.md](../README.md) and [AGENTS.md](../AGENTS.md) | Explain installation and usage, plus workspace rules for memory scope, review, and handoffs. |
 | [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [SECURITY.md](SECURITY.md), and [MEMORY_SCHEMA.md](MEMORY_SCHEMA.md) | Explain the architecture, rationale, trust boundaries, and stored record format. |
 | [OBSIDIAN_INTEGRATION.md](OBSIDIAN_INTEGRATION.md) and [CHATGPT_BRIDGE.md](CHATGPT_BRIDGE.md) | Explain navigation, the proposed legacy-content boundary, and reviewed exchange with chat sessions. |

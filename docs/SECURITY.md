@@ -11,3 +11,7 @@
 ### Review integrity after Phase 1.5
 
 Use `review` to assign a trusted label to an agent draft. The CLI freezes reviewed agent content and permits archiving; put corrections in a fresh reviewed proposal. This boundary governs cooperating CLI callers. OS permissions govern direct Markdown editing and who may operate the manual input path. Legacy source reads require the separate, owner-approved scope described in the [read-only proposal](OBSIDIAN_INTEGRATION.md).
+
+### Web test boundary
+
+The read-only launcher rejects a policy with any proposal grant. It starts with a separate synthetic vault, a single allowed project, an exact disclosure pin, and dedicated service state. Workspace and tunnel authorization prove who may connect. AXIOM still decides which project and record revision may be returned. Keep runtime credentials outside Git, tool arguments, transcripts, and screenshots. Owner activation for a manual import uses the previewed revision and SHA-256. A recipient-specific disclosure is a separate grant. [Runbook](CHATGPT_WEB_FEASIBILITY.md)
