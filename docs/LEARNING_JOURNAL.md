@@ -49,3 +49,9 @@ The legacy adapter distinguishes reading a file from admitting its contents to c
 Legacy BM25 lives in a SQLite in-memory table. Its statistics come from the approved passages in that invocation. Managed BM25 ranks canonical records with lifecycle and trust metadata in a per-project cache. The renderer puts managed records first and applies a shared budget to the final packet. This keeps storage policy separate from relevance ranking.
 
 A project glossary adds explicit lexical alternatives. It is interpretable and fast to change. Its coverage depends on the chosen phrases, and a broad alternative can dilute context. On the [synthetic held-out queries](LEGACY_EVALUATION.md), the glossary recovered five more required records, added about 40 estimated tokens per context, and still missed a paraphrase. A downstream LLM study would need separate task scoring and actual model token counts.
+
+## v0.2.1 — Held-out relevance and capability boundaries
+
+A meaningful retrieval comparison freezes the glossary before reading independent cases. Precision measures how much delivered evidence was useful. Recall measures how much required evidence survived selection and the final budget. A glossary can improve either score or make a context worse by admitting extra records. Measure what reaches the packet, since a ranked result can be omitted during rendering.
+
+AXIOM now has three distinct future trust boundaries in its design. Read access controls which evidence can leave a source. Draft-write controls which proposals can enter an inbox. Owner approval controls which evidence becomes active. Authenticating one caller cannot substitute for those per-operation decisions, and a review should attach to exact bytes and a revision rather than a mutable draft name.

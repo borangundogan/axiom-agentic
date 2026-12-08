@@ -21,3 +21,11 @@ The owner authenticated GitHub as `@borangundogan` and chose [borangundogan/axio
 The CLI supports opt-in, digest-pinned and section-scoped legacy evidence, separate hosted-context consent, and an optional project glossary. The adapter opens selected files read-only, indexes approved text only in memory, and emits quoted excerpts with provenance under the shared context budget. It rejects changed content, and users can update approvals after reviewing a source again. **28 regression tests passed.** The [held-out synthetic comparison](LEGACY_EVALUATION.md) recovered 9/10 required excerpts with the glossary and 4/10 with literal search. Neither run delivered a stale source or called a model. The live vault was excluded from adapter execution.
 
 Next, approve a small real local-only manifest, build a separately scored evaluation set, and evaluate task outcomes before broadening model access. The [deployment plan](DEPLOYMENT.md) covers private access and storage for a later service; this milestone runs locally.
+
+## v0.2.1 release candidate
+
+Development branch `codex/v0.2.1-pilot` starts from `v0.2.0`. The candidate adds automatic, read-only regression CI and an explicit [release review](RELEASE_REVIEW.md). The public source repository currently has no license declaration. Keep the stable release unchanged during candidate review.
+
+The [pilot protocol](PILOT_PROTOCOL.md) separates operator-approved sources, independent evaluation queries, glossary expansion, retrieval scoring, and model task scoring. A disposable CLI walkthrough recovered managed memory plus a reviewed handoff across processes. Private pilot inputs, source pins, and results belong outside the public source checkout.
+
+The [MCP capability design](MCP_PERMISSIONS.md) separates project-scoped read access, draft proposals, and owner approval bound to an exact revision. Read-level access to legacy evidence and permission to deliver it to a hosted model are different grants. The next implementation review should verify project isolation, draft immutability, approval replay resistance, and read-service cache behavior before exposing tools.

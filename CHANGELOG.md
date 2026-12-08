@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.1 — Release candidate
+
+- Added pinned GitHub Actions regression testing with a read-only workflow token.
+- Defined the local pilot protocol, public release boundary, and future MCP capability design.
+
 ## v0.2.0 — Read-only Obsidian content retrieval
 
 - Added project-scoped, pinned legacy source approvals with a separate hosted-context consent field.

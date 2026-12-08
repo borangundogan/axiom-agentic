@@ -1,0 +1,11 @@
+# Real-world pilot protocol
+
+Keep approved source paths, SHA-256 pins, real evaluation questions, expected answers, contexts, and per-query findings in a private local directory outside the public checkout. Keep each project independent. Approve an exact vault-relative path or section before AXIOM opens it. The pilot uses local context output and does not upload note content to a model.
+
+1. Agree on a small allowlist for research, Cernia, and engineering. Use each source only in its assigned project. Bind the manifest to the vault ID and pin each approved revision. Keep hosted-use consent off.
+2. Freeze the glossary using general domain terminology. Have the owner or a separate evaluator author the cases and required source IDs before seeing either variant's output. Include exact terms, paraphrases, and tasks with no relevant source. Record any tasks the approved corpus cannot cover.
+3. Run literal search and glossary expansion on the same vault state, filters, source limit, and 1,000-estimated-token context budget. Count source IDs actually delivered in the emitted context. Repeat each case seven times and report median and p95 in-process latency, bytes, estimated tokens, micro precision and recall, and per-project coverage. Report setup and pinning steps, errors, and what the operator must do after a note moves or changes.
+4. Demonstrate a draft handoff in a disposable vault. Verify a fresh process can recover a reviewed handoff and that draft context hides it. Keep pilot evidence and handoff content private if they contain real work.
+5. If there is an explicitly approved local or hosted model destination, freeze a small rubric and run LLM tasks separately. Use the same prompts across retrieval variants, blind the scorer to the variant, and score correctness, supported citations, and appropriate abstention. Report the model and token counts independently of retrieval estimates. Without that approval or a usable model, report the model study as pending.
+
+A glossary can recover terms that literal FTS would miss. Broad alternatives can also add distractors or use more of the context budget. Digest re-approval detects changing bytes; it cannot detect an unchanged source whose claim has aged. Only aggregate findings intended for public reporting belong in this repository. Private pilot inputs and results stay local.

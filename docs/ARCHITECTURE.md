@@ -68,3 +68,7 @@ flowchart LR
 ```
 
 Managed records retain their existing canonical and derived storage model. Legacy passages use memory scoped to one invocation. Hosted-mode output requires separate approval on each selected legacy source. See [the configuration guide](OBSIDIAN_INTEGRATION.md), [holdout results](LEGACY_EVALUATION.md), and [future private deployment](DEPLOYMENT.md).
+
+## Future tool boundary
+
+The [MCP permission design](MCP_PERMISSIONS.md) places project-scoped retrieval, draft staging, and owner review behind separate capabilities. The current CLI assumes a trusted operator. A future adapter must bind the vault, project, operation, and destination to authorization rather than model-supplied paths or labels.
