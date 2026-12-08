@@ -1,6 +1,11 @@
 # Changelog
 
-## v0.4.0 — Review candidate
+## v0.4.1 — Development
+
+- Added exact proposal allowlists for project-scoped MCP intake.
+- Prepared a private conversation pilot and evaluation protocol with separate activation and disclosure.
+
+## v0.4.0 — Native ChatGPT MCP transfer
 
 - Added a fail-closed read-only MCP launch and a reproducible synthetic Web readiness probe.
 - Added optional exact-byte preview and approval for local conversation imports.

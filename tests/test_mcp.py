@@ -117,6 +117,40 @@ def test_stdio_rechecks_digest_lifecycle_and_quotes_untrusted_text(local, record
     asyncio.run(run())
 
 
+def test_exact_proposal_intake_is_closed_until_allowlisted(local, tmp_path):
+    from axiom.mcp_server import proposal_session
+
+    engine, config = local
+    title = "Synthetic research goal"
+    body = "Source message time: 2026-01-15T12:00:00Z\n\nCompare the approved synthetic baselines."
+    proposal_id = proposal_session(engine.settings.vault_id, "demo", title, body).session_id
+    policy = tmp_path / "policy.json"
+    grants = {"demo": {"propose": True, "proposal_ids": []}}
+    state = write_policy(policy, engine, config, grants)
+    args = {"project": "demo", "title": title, "content": body}
+
+    async def verify():
+        async with start_client(policy) as client:
+            assert {tool.name for tool in (await client.list_tools()).tools} == {"list_projects", "memory_context"}
+            assert (await client.call_tool("propose_memory", args)).is_error
+        assert not (state / "proposals").exists()
+
+        grants["demo"]["proposal_ids"] = [str(proposal_id)]
+        write_policy(policy, engine, config, grants)
+        async with start_client(policy) as client:
+            for override in ({"title": "Other source"}, {"content": body + " Added claim."}, {"project": "elsewhere"}):
+                assert (await client.call_tool("propose_memory", {**args, **override})).is_error
+            assert not (state / "proposals").exists()
+            for _ in range(2):
+                receipt = await client.call_tool("propose_memory", args)
+                assert receipt.structured_content == {"proposal_id": str(proposal_id), "status": "pending_owner_import"}
+            queue = state / "proposals" / "demo"
+            assert list(queue.glob("*.json")) == [queue / f"{proposal_id}.json"]
+
+    asyncio.run(verify())
+    assert not engine.export_memories("demo", lifecycle=None)
+
+
 def test_server_rejects_state_inside_vault_and_shared_cli_state(local, tmp_path):
     from axiom.mcp_server import load_server
     engine, config = local
