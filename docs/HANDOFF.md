@@ -8,6 +8,8 @@ The candidate adds a conservative answerability trial, independent sentence and 
 
 All 48 local regressions passed. An actual SDK stdio request with E5, the gate, adaptive passages and the Qwen tokenizer returned the approved number and its staging qualification, withheld evidence on an unrelated question, enforced the project cap and excluded foreign and unapproved content.
 
+On the fresh holdout the gate rejected 7/8 unsupported requests and reduced supported source recall from 87.5% to 56.3%. At 2,048 tokens ungated adjacent passages preserved 71.9% of facts versus 59.4% for dense whole. In the actual Qwen study, 8,192-token dense whole gave the strongest factual answers, 8/11, versus 7/11 at 16,384. Gated adaptive topped out at 6/11. Treat 8,192 as a candidate ceiling for long-note work and keep the gate opt-in. The next comparison should measure actual answers on ungated adjacent passages and improve qualification-sensitive retrieval using separately labeled workloads.
+
 ## v0.5.0 intelligent retrieval candidate
 
 The approved v0.4.1 commit `69d67fa` is on `main` and the annotated `v0.4.1` tag. The original conversation-transfer evidence was archived locally with a verified digest manifest. The v0.5.0 review candidate is on `codex/v0.5.0-intelligent-retrieval`.

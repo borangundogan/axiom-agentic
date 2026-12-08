@@ -8,6 +8,8 @@ Context allocation has a separate job. A qualification such as “staging only�
 
 The local tokenizer measures the evidence packet. The embedding tokenizer truncates each item during ranking and the answer model uses a separate window for the complete input and output. A 16,384-token cap can still produce a small packet when the selected evidence is short. A high cap is space available for information, rather than a target to fill. [Budget study](RELIABLE_RETRIEVAL.md)
 
+In the local study, giving dense whole more room from 8,192 to 16,384 raised fact coverage from 77.1% to 81.3%, while factual answer accuracy fell from 8/11 to 7/11 and model latency more than doubled. Evidence coverage tells us what was available to the model. A separate answer check shows whether it used the right evidence, including units and qualifications.
+
 ## v0.5.0 — Retrieval and context quality
 
 A ranking and a context packet answer different questions. Ranking asks which records may help. Packing asks which records and facts fit. The real pilot's 80% recall came from one ranked record being dropped from its packet. Raising the budget restored that record in the local replay. Reporting the two measurements separately locates the failure.

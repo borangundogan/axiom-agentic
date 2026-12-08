@@ -48,9 +48,57 @@ mkdir -p .local/v051-evaluation
 
 Omit `--ollama-model` for deterministic ranking, packing and resource measurements. Add `--resource-mode dense-whole` or `--resource-mode gated-adaptive` to run a single renderer in a separate process. The optional model study uses an installed model on loopback. Identical prompts across budgets reuse the measured response, so count them once when tracking local usage. The checkpoint contains synthetic generation receipts and stays under the ignored `.local` directory.
 
-The holdout contains 17 same-project records and one foreign canary, with 16 supported and eight unsupported questions. Evidence labels identify full, literal sentences with values, dates and conditions. Recorded source recall measures whether the top eight included the expected IDs. Coverage measures whether the packet preserved the exact facts and their source IDs. Long synthetic journal entries deliberately put some facts deep in source notes and exercise the larger budgets. All packet variants use the same local tokenizer for a fair comparison even though the shipped default uses the byte estimate.
+The holdout contains 17 same-project records and one foreign canary, with 16 supported and eight unsupported questions. Evidence labels identify full, literal sentences with values, dates and conditions. Recorded source recall measures whether the top eight included the expected IDs. Coverage measures whether the packet preserved the exact facts and their source IDs. Long synthetic journal entries deliberately put some facts deep in source notes and exercise the larger budgets. All packet variants use the same local tokenizer for a fair comparison even though the shipped default uses the byte estimate. The two fixture hashes are `65702a4ca57982f2421e854255fda27daa6c51008821ff4ac14bbdf56aa6f6a6` for development and `4ae5ecb385a14ab84e37ca137d0da07ede1fcee997e29b40fb47c209ec5f6576` for holdout.
 
 The local answer run uses 11 predetermined questions across all seven budgets. It compares existing dense retrieval with whole-record context against gated dense retrieval with adaptive adjacent passages. The same prompt asks for short values delimited by semicolons or `INSUFFICIENT`. A question earns credit when every labeled value matches, with case, punctuation, and a small set of unit spelling differences normalized. Output phrasing outside this rubric can count as a miss. This is actual generation on one small local model and synthetic corpus.
+
+## Held-out ranking and evidence results
+
+| Top-eight candidate metric | BM25 | Ungated dense | Gated dense |
+| --- | ---: | ---: | ---: |
+| Precision | 10.6% | 19.4% | 15.4% |
+| Supported source recall | 81.3% | 87.5% | 56.3% |
+| MRR | 0.781 | 0.820 | 0.563 |
+| nDCG | 0.784 | 0.827 | 0.563 |
+| Unsupported questions rejected | 0/8 | 0/8 | 7/8 |
+| Stale or foreign records returned | 0 | 0 | 0 |
+| Mean warm retrieval | 21.3 ms | 24.3 ms | 24.3 ms |
+
+Supported no-hit cases count as zero precision. Correct abstentions on unsupported queries are counted separately from precision. Dense timing includes feature measurement, which is also the input to the gate. The gate rejected five supported questions dense had found, including three questions that required matching a source in another language. The unsupported production override got through because its top result described a closely related staging override. Large similarity, a large margin, and query words are imperfect proxies for claim-level support.
+
+| Packet ceiling | Dense whole facts / mean packet tokens | Dense sentence facts | Dense passage facts | Dense adaptive facts / mean tokens | Gated adaptive facts / mean tokens |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 350 | 40.6% / 337 | 57.3% | 59.4% | 59.4% / 264 | 46.9% / 154 |
+| 600 | 46.9% / 577 | 61.5% | 65.6% | 59.4% / 337 | 46.9% / 193 |
+| 1,024 | 59.4% / 983 | 44.8% | 65.6% | 59.4% / 435 | 46.9% / 235 |
+| 2,048 | 59.4% / 1,749 | 63.5% | 71.9% | 65.6% / 499 | 46.9% / 261 |
+| 4,096 | 71.9% / 2,967 | 63.5% | 71.9% | 65.6% / 499 | 46.9% / 261 |
+| 8,192 | 77.1% / 5,611 | 63.5% | 71.9% | 65.6% / 499 | 46.9% / 261 |
+| 16,384 | 81.3% / 10,456 | 63.5% | 71.9% | 65.6% / 500 | 46.9% / 262 |
+
+At 2,048 tokens, adjacent passages covered 87.5% of expected records and 71.9% of facts. Whole dense covered 71.9% of records and 59.4% of facts. For the mixed retries and backup question, whole dense included one of three facts, adjacent passages included all three, and the gate suppressed the entire result. For a different mixed question about reference budgets and disclosure, the old lexical compact renderer kept both facts and the new semantic renderers kept one. Across the whole fixture, lexical compact peaked at 72.9% fact coverage, close to the 71.9% of adjacent passages and faster to render.
+
+More room did not always retain the facts selected under a smaller budget. For example, sentence-mode coverage fell between 600 and 1,024 tokens as the greedy allocator fit different combinations of excerpts. Adaptive mode reduced token usage but stopped adding useful quotations on some cases. At 2,048 tokens, ungated adaptive retained about 1.50 labeled facts per 1,000 model-counted packet tokens, compared with 0.33 for dense whole. Whole dense recovered additional facts when given more room.
+
+At the 2,048 ceiling, dense whole averaged 69 ms to pack and about 67 ms of process CPU per query. Ungated adjacent passages took 337 ms wall / 580 ms CPU, and ungated adaptive passages took 278 ms wall / 527 ms CPU, including E5 passage scoring. Gated adaptive took 167 ms wall / 314 ms CPU, partly because abstentions skipped passage scoring. Separate single-renderer processes peaked at 472 MiB RSS for dense whole and 490 MiB for gated adaptive. These timings are one Apple M3 run and exclude the Ollama process. A dense-whole packet at the 16,384 ceiling averaged 10,456 Qwen-counted tokens versus 15,251 by the byte estimate, showing why the tokenizer choice matters at larger budgets.
+
+## Local model answers across all budgets
+
+| Packet ceiling | Dense whole exact / factual | Gated adaptive exact / factual | Mean actual prompt tokens, whole / gated | Mean model latency, whole / gated |
+| ---: | ---: | ---: | ---: | ---: |
+| 350 | 3/11 / 6/11 | 3/11 / 5/11 | 430 / 246 | 1.82 s / 0.39 s |
+| 600 | 3/11 / 6/11 | 3/11 / 6/11 | 680 / 286 | 1.50 s / 0.64 s |
+| 1,024 | 3/11 / 7/11 | 3/11 / 6/11 | 1,103 / 332 | 1.72 s / 0.63 s |
+| 2,048 | 3/11 / 6/11 | 3/11 / 6/11 | 1,974 / 359 | 3.01 s / 0.69 s |
+| 4,096 | 3/11 / 6/11 | 3/11 / 6/11 | 3,358 / 359 | 5.48 s / 0.69 s |
+| 8,192 | 4/11 / 8/11 | 3/11 / 6/11 | 6,470 / 359 | 14.25 s / 0.69 s |
+| 16,384 | 2/11 / 7/11 | 3/11 / 6/11 | 12,147 / 359 | 36.63 s / 0.69 s |
+
+Exact scores use the fixed benchmark rubric. The supplementary factual score is a post-hoc Codex review of saved answers. It credits equivalent wording and units that the question makes explicit. It still requires all requested facts and qualifications, and it accepts a clearly explained abstention. For example, “every 72 hours” is equivalent to “72 hours.” A bare “42” for a cache lifetime omits its unit, and “36” remains wrong. At the largest whole-record budget the model emitted an incorrect cache lifetime and an incorrect references budget. It also explained an otherwise correct abstention, which the exact rubric counted as a failure. The three unsupported model questions received factual abstentions from both approaches at every budget. The gating experiment's seven-of-eight rejection result comes from retrieval, across all eight unsupported holdout cases.
+
+The study scored 154 variant-budget-case combinations from 87 unique local prompts. Ollama reported 281,672 prompt-evaluation tokens, 705 generated tokens, and 708 seconds summed across those unique calls. The longest actual prompt was 16,230 tokens. Ollama showed 7.9 GB for the running model and 100% GPU placement on Apple unified memory. Repeated prompts share their measured response and latency in the table.
+
+**Budget recommendation for this workload.** Start a fact-critical long-note profile at an 8,192-token whole-record ceiling. It produced the best actual answers on this holdout and used about half the prompt tokens of the 16,384 setting. A 1,024 ceiling is a useful latency-sensitive option for routine lookups, with 7/11 factually correct in this study versus 8/11 at 8,192. Ungated adjacent passages at 2,048 preserved 71.9% of labeled facts and are a candidate for another answer study. We did not run generation against that ungated mode, so its answer accuracy is unmeasured. Keep the existing public defaults while validating the profile recommendation on broader tasks and additional local models.
 
 ## Try on a selected local project
 

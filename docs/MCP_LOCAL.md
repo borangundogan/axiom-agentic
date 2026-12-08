@@ -17,6 +17,7 @@ Run `uv sync --locked --extra mcp --python 3.12`. Create a disposable AXIOM vaul
   "projects": {
     "synthetic-mcp": {
       "disclose": {"<record UUID>": "<64 lowercase hex characters>"},
+      "max_budget": 350,
       "propose": false
     }
   }
@@ -24,6 +25,8 @@ Run `uv sync --locked --extra mcp --python 3.12`. Create a disposable AXIOM vaul
 ```
 
 This JSON is a template. Replace the placeholders and choose a dedicated state directory separate from both the vault and the ordinary CLI state. The MCP process creates owner-only state on first use. Fresh sessions load the policy on startup. Restart sessions after modifying grants.
+
+The top-level `max_budget` governs that agent's server. The optional nested `max_budget` tightens the project within that server. A project can also carry a local ceiling under `project_budget_caps` in the selected AXIOM config. Requests must fit every applicable limit. If the operator configures a local tokenizer, hosted packets satisfy both the exact token count and the original UTF-8 byte estimate. [Retrieval options](RELIABLE_RETRIEVAL.md)
 
 ```bash
 codex mcp add axiom -- "$PWD/.venv/bin/axiom-mcp" --policy "$AXIOM_POLICY"
