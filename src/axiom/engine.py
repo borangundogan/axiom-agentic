@@ -5,6 +5,7 @@ from hashlib import sha256
 import os
 from pathlib import Path
 import tempfile
+from typing import TYPE_CHECKING
 import unicodedata
 from uuid import UUID, uuid4, uuid5
 
@@ -22,6 +23,9 @@ from .storage import (
     decode_memory, encode_memory, marker_id, navigation_path, read_limited, service_lock, sync_directory,
     vault_lock,
 )
+
+if TYPE_CHECKING:
+    from .semantic import SemanticRanker
 
 
 @dataclass(frozen=True)
@@ -45,8 +49,9 @@ def _duplicates_key(memory: Memory) -> tuple[str, str, str]:
 
 
 class MemoryEngine:
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, *, ranker: "SemanticRanker | None" = None):
         self.settings = settings
+        self.ranker = ranker
         self.vault = settings.vault
         self.root = checked_path(self.vault, NAMESPACE)
         self.state = settings.state
@@ -369,7 +374,8 @@ class MemoryEngine:
                     continue
             digest.update(fingerprint.digest())
         state.mkdir(parents=True, mode=0o700, exist_ok=True)
-        matched = query_index(
+        rank = self.ranker.rank if self.ranker is not None else query_index
+        matched = rank(
             state, {str(key): value for key, value in effective.items()}, filters,
             query, digest.hexdigest(),
         )
@@ -406,6 +412,7 @@ class MemoryEngine:
         self, filters: Filters, query: str, *, budget: int | None = None,
         legacy_manifest: Path | None = None, legacy_audience: Audience = "local",
         glossary: Path | None = None,
+        compact: bool = False,
     ) -> str:
         from .context import render_context
 
@@ -419,10 +426,12 @@ class MemoryEngine:
             self.vault, self.settings.vault_id, active.project, legacy_manifest, query,
             active.limit, audience=legacy_audience,
         ))
-        return render_context(active.project, self.search_memory(active, query), cap, legacy=excerpts)
+        return render_context(active.project, self.search_memory(active, query), cap, legacy=excerpts,
+                              compact_query=query if compact else None)
 
     def build_disclosed_context(
         self, filters: Filters, query: str, *, budget: int, approved: dict[UUID, str],
+        compact: bool = False,
     ) -> str:
         """Render only exact approved managed revisions, with no writes to the vault."""
         from .context import render_context
@@ -435,7 +444,7 @@ class MemoryEngine:
             hits, _ = self._indexed(active, query, state=self.state, allowed=approved)
             if marker_id(self.vault) != self.settings.vault_id:
                 raise AxiomError("vault changed during disclosure")
-        return render_context(active.project, hits, cap)
+        return render_context(active.project, hits, cap, compact_query=query if compact else None)
 
     def navigation(self) -> dict[str, str | bool | None]:
         target = self.settings.index_note

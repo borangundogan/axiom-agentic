@@ -1,5 +1,15 @@
 # Learning journal
 
+## v0.5.0 — Retrieval and context quality
+
+A ranking and a context packet answer different questions. Ranking asks which records may help. Packing asks which records and facts fit. The real pilot's 80% recall came from one ranked record being dropped from its packet. Raising the budget restored that record in the local replay. Reporting the two measurements separately locates the failure.
+
+BM25 uses literal term statistics. A dense embedding turns the query and source into vectors and compares their direction, which can match translations and paraphrases. It can also return plausible-looking near matches for unsupported questions. Reciprocal rank fusion combines rank positions, with agreement boosting a record across two lists. It can still displace a useful result when the lists disagree, as it did on this holdout.
+
+Passage selection can improve topic coverage while losing evidence. The compact renderer keeps exact source words and their revisions, but frequently chose a relevant-looking sentence without the answer code nearby. The record's presence is a weaker outcome than coverage of the specific fact. Answer correctness adds a third check because a local model can misread evidence that is present.
+
+Embedding files and vector caches are replaceable. The permission decision happens upstream, before encoding approved managed records. A timestamp, source reference, and exact revision let an owner see which record supported an answer. [Methods and measured results](INTELLIGENT_RETRIEVAL.md)
+
 ## Context windows and external memory
 
 An LLM processes the tokens supplied to its current request. External memory selects what goes into a future request. AXIOM's retrieval changes the evidence an agent sees. Its operation leaves model weights untouched. Actual continual learning changes model parameters over time and introduces questions such as forgetting and evaluation drift.

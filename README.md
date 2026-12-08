@@ -51,6 +51,10 @@ The [AXIOM source repository](https://github.com/borangundogan/axiom-agentic) is
 
 Use the [legacy allowlist guide](docs/OBSIDIAN_INTEGRATION.md#v020-local-legacy-context) for optional read-only excerpts and the hosted-context boundary. See [holdout results](docs/LEGACY_EVALUATION.md) and the [codebase walkthrough](docs/CODEBASE_GUIDE.md).
 
+## Optional local semantic retrieval
+
+BM25 remains the default. The optional semantic extra adds a local multilingual E5 model and a hybrid ranker for managed memory. The model assets stay on disk. A separate compact-context option selects quoted passages within the original budget. See the [installation and evaluation guide](docs/INTELLIGENT_RETRIEVAL.md).
+
 ## Local MCP preview
 
 Install the optional MCP dependencies with `uv sync --locked --extra mcp`. The [MCP guide](docs/MCP_LOCAL.md) covers a synthetic Codex or Claude Code profile, disclosure pins, and the separate owner review path.

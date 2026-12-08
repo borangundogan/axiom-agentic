@@ -1,4 +1,4 @@
-# Phase 1 architecture
+# AXIOM architecture
 
 AXIOM stores explicit, human-readable memories and assembles task context for whichever agent receives it. An agent's context window is the transient input for one request. External memory persists independently through time, agent or model changes.
 
@@ -37,7 +37,26 @@ The engine stages files in the destination directory and publishes them atomical
 
 A project scan validates Markdown and derives effective lifecycle. Its content digest allows FTS5 to reuse an unchanged index. Keyword queries use up to 32 literal terms with OR semantics and filters on domain, type, and lifecycle. Ordering prefers active records, then verified and confirmed records, then weighted BM25, recency, and ID. SQLite serves as a disposable cache that can be rebuilt even when its database is corrupt. [SQLite FTS5 reference](https://www.sqlite.org/fts5.html)
 
-A Markdown adapter renders bounded, quoted excerpts with IDs, revisions, and source references. Its cost estimate rounds up UTF-8 bytes divided by three. Model-specific tokenization and accuracy vary. The search interface and context renderer have separate responsibilities so a future keyword, semantic, or hybrid retriever can supply the same record structure.
+A Markdown adapter renders bounded, quoted excerpts with IDs, revisions, and source references. Its cost estimate rounds up UTF-8 bytes divided by three. Model-specific tokenization and accuracy vary. The search interface and context renderer have separate responsibilities and can be evaluated independently.
+
+### Optional semantic retrieval in v0.5.0
+
+```mermaid
+flowchart LR
+    M["Canonical project Markdown"] --> S["Validate records and resolve lifecycle"]
+    P["Hosted operator policy and exact revision pins"] --> S
+    S --> A["Eligible managed snapshot"]
+    A --> F["SQLite FTS5 and BM25"]
+    A --> V["Local E5 CPU encoder and derived vector cache"]
+    F --> H["Optional RRF hybrid"]
+    V --> H
+    F --> C["Whole-record or compact quoted context"]
+    V --> C
+    H --> C
+    C --> O["Budgeted packet with provenance"]
+```
+
+BM25 remains the default. The operator can select dense or hybrid over the same project-scoped engine. Hosted reads apply grant checks before either cache is populated. Vectors are derived state scoped to a model fingerprint and eligible project snapshot. Original Markdown remains the record of truth. Compact context is independently configurable and allocates an existing budget to exact source spans. The [retrieval evaluation](INTELLIGENT_RETRIEVAL.md) compares candidate quality, passage coverage, and actual local answer correctness.
 
 ## Scaling and failure modes
 

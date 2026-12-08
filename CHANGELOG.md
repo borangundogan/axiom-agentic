@@ -1,6 +1,12 @@
 # Changelog
 
-## v0.4.1 — Development
+## v0.5.0 — Candidate
+
+- Add optional offline E5 semantic ranking and BM25/E5 reciprocal rank fusion for managed memory. Keep BM25 as the default.
+- Add opt-in extractive context with source provenance, exact passage deduplication, and a shared budget.
+- Compare ranking, packet coverage, and local answer correctness on a 40-query synthetic holdout. Test exact-revision filtering before embedding.
+
+## v0.4.1 — Reviewed conversation transfer
 
 - Added exact proposal allowlists for project-scoped MCP intake.
 - Prepared a private conversation pilot and evaluation protocol with separate activation and disclosure.

@@ -1,4 +1,12 @@
-# AXIOM Phase 1.5 handoff
+# AXIOM handoff
+
+## v0.5.0 intelligent retrieval candidate
+
+The approved v0.4.1 commit `69d67fa` is on `main` and the annotated `v0.4.1` tag. The original conversation-transfer evidence was archived locally with a verified digest manifest. The v0.5.0 review candidate is on `codex/v0.5.0-intelligent-retrieval`.
+
+The real recall miss occurred during packing. The local BM25 replay contained both expected sources among its candidates, and a 600-token budget included them both. The new synthetic benchmark measures ranking, packing, fact coverage, model answers, and machine cost separately. The optional Apple Silicon E5 backend increased candidate recall to 88.2% from BM25's 76.5%. Hybrid reached 85.3%. All three returned results for every unsupported query. The 350-token compact packets preserved more sources and fewer facts. Default behavior stays on BM25 with whole-record context.
+
+Hosted rankers reuse exact active revision checks before embedding. All 43 local regressions passed. The permission tests cover unpinned, foreign, archived, superseded and edited records, and verify that a now-ineligible vector drops out of derived state. A real SDK stdio smoke test loaded the E5 model, returned an approved synthetic fixture in 130 estimated tokens, and denied a foreign project. The holdout and run instructions are [public-safe synthetic fixtures](INTELLIGENT_RETRIEVAL.md). Ask the owner to review the candidate before its merge or annotation. Preserve the existing hosted profiles while reviewing. The next evaluation should use separately labeled calibration and holdout sets for answerability and passage quality.
 
 The local CLI retains canonical Markdown, explicit review, stable revisions, and per-project FTS5. Phase 1.5 protects approved session and handoff content from in-place CLI edits and delegates case folding to SQLite after NFC normalization. Derived indexes rebuild automatically. **20 regression tests passed**, and the Phase 1 benchmark retained its previous results.
 

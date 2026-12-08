@@ -16,6 +16,7 @@ from .models import (
     Digest, Filters, Lifecycle, MemoryExport, MemoryInput, MemoryType, SessionUpdate, SourceReference,
     Verification,
 )
+from .semantic import add_retrieval_options, configured_ranker
 from .storage import (
     AxiomError, MAX_NOTE_BYTES, MAX_SESSION_BYTES, atomic_write, initialize, load_settings,
     read_limited,
@@ -84,9 +85,11 @@ def _parser() -> argparse.ArgumentParser:
         _filters(command)
         if name != "list":
             command.add_argument("query", nargs="?", default="")
+            add_retrieval_options(command)
         if name == "context":
             command.add_argument("--task", help="task keywords (alternative to positional query)")
             command.add_argument("--budget", type=int, help="estimated token budget")
+            command.add_argument("--compact-context", action="store_true", help="quote short passages across sources")
             command.add_argument("--legacy-manifest", type=Path, help="local file of approved legacy sources")
             command.add_argument("--legacy-audience", choices=["local", "hosted"],
                                  help="use hosted only with individually approved sources")
@@ -191,7 +194,9 @@ def _run(args) -> str:
                               default_project=args.default_project)
         return _json({"config": str(config.absolute()), **settings.model_dump(mode="json")})
 
-    engine = MemoryEngine(load_settings(config))
+    ranker = (configured_ranker(args.retrieval_mode, args.embedding_model, args.min_similarity)
+              if args.command in {"search", "context"} else None)
+    engine = MemoryEngine(load_settings(config), ranker=ranker)
     settings = engine.settings
     if args.command == "navigation":
         return _json(engine.navigation())
@@ -231,6 +236,7 @@ def _run(args) -> str:
                 filters, args.task or args.query, budget=args.budget,
                 legacy_manifest=args.legacy_manifest, legacy_audience=args.legacy_audience or "local",
                 glossary=args.glossary,
+                compact=args.compact_context,
             )
         hits = engine.list_memories(filters) if command == "list" else engine.search_memory(filters, args.query)
         return _json([_dump(hit) for hit in hits])
