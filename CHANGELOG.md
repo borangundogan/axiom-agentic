@@ -4,6 +4,7 @@
 
 - Added an owner-only proposal inspection and exact-digest approval command with explicit disclosure consent.
 - Added Claude Code integration guidance, cross-agent validation steps, and a ChatGPT Web feasibility plan.
+- Verified bidirectional synthetic transfer with Codex and one Claude Haiku session, with exact owner-reviewed revisions and separate client disclosure policies.
 
 ## v0.3.0 — Scoped local MCP tools
 
