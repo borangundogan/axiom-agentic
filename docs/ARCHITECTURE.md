@@ -90,3 +90,7 @@ flowchart LR
 ```
 
 The existing engine handles ranking, lifecycle, and context. Only the operator's pinned managed records reach the MCP index. The proposal path emits the existing session-update format into external storage. The owner CLI remains responsible for creating canonical drafts and reviewing exact revisions. For setup and disclosure expectations, see the [local MCP guide](MCP_LOCAL.md).
+
+## Owner review and client handoffs
+
+The [v0.3.1 owner review workflow](CROSS_AGENT.md) uses the service spool as a staging boundary. Preview imports through the existing canonical engine and fingerprints the same file snapshot it displays. Approval checks the expected digest under the writer lock, and disclosure explicitly adds a pin for an exact active revision. Both clients use the same local adapter. Server processes load the updated policy on restart. [ChatGPT Web feasibility](CHATGPT_WEB_FEASIBILITY.md)

@@ -188,6 +188,13 @@ class MemoryEngine:
             record = self._required(records, record_id)
             return self._hit(record, self._effective(records)[record_id])
 
+    def review_snapshot(self, project: str, record_id: UUID) -> tuple[SearchHit, str]:
+        """Return the record and fingerprint from the same canonical scan."""
+        with self._lock():
+            records, _ = self._scan(project)
+            row = self._required(records, record_id)
+            return self._hit(row, self._effective(records)[record_id]), sha256(row.raw.encode()).hexdigest()
+
     def _revise(self, old: Record, **changes) -> SearchHit:
         revised = Memory.model_validate({
             **old.memory.model_dump(), **changes, "revision": old.memory.revision + 1,
@@ -313,7 +320,7 @@ class MemoryEngine:
             return self._hit(self._write_new("Handoffs", memory), memory)
 
     def review(self, project: str, record_id: UUID, *, approve: bool, reviewer: str, expected_revision: int,
-               verification: Verification | None = None) -> SearchHit:
+               verification: Verification | None = None, expected_sha256: str | None = None) -> SearchHit:
         with self._lock():
             records, _ = self._scan(project)
             old = self._required(records, record_id)
@@ -321,6 +328,8 @@ class MemoryEngine:
                 raise AxiomError("only a draft can be reviewed")
             if old.memory.revision != expected_revision:
                 raise AxiomError("revision changed, reload the memory before reviewing")
+            if expected_sha256 is not None and sha256(old.raw.encode()).hexdigest() != expected_sha256:
+                raise AxiomError("draft digest changed, reload the memory before reviewing")
             if not approve and verification:
                 raise AxiomError("verification applies only when approving a draft")
             reviewed = max(now(), old.memory.updated_at)

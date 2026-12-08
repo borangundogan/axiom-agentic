@@ -63,3 +63,9 @@ A stdio client starts a process and exchanges typed messages instead of connecti
 A digest pin grants disclosure to specific bytes. It is separate from semantic verification and from owner approval to make a record active. A draft can be valid enough to stage and still be unavailable to reads. The proposal ID lets retries refer to the same packet. The owner can review the imported record in a separate process, and an external disclosure grant governs future hosts.
 
 Reusing search logic avoids a second interpretation of active and superseded memory. Writable service state is separated from canon. The server can return a useful context packet using a derived index and a bounded renderer while its reads leave managed Markdown unchanged.
+
+## v0.3.1 — Review digests and client boundaries
+
+A revision number is useful for detecting ordinary API updates. It can miss an external editor that changes bytes without incrementing that number. The owner command binds a review to both the revision and the digest displayed at inspection. Approval and disclosure are separate state changes. A disclosure failure can leave an approved local record intact without granting hosted access.
+
+Local MCP connectivity, authenticated model use, and cross-agent retrieval are independent observations. A connected stdio entry can still lack a signed-in client or usable model quota. Each transfer needs evidence from the proposing and receiving clients. A private network route to ChatGPT Web still carries data to a hosted model, so network reachability does not replace record approval.

@@ -39,3 +39,9 @@ The [local MCP adapter](MCP_LOCAL.md) uses the official Python SDK with stdio. O
 The model-facing proposal tool stages bounded unverified session packets. The owner uses the CLI to import and approve a specific revision. Disclosure to a hosted client requires its own pin for the active revision. Review the small transport and access boundary before allowing real sources. [Architecture](ARCHITECTURE.md) · [Permission design](MCP_PERMISSIONS.md)
 
 The synthetic proposal was approved through the owner CLI at revision 1. A separate exact digest pin disclosed revision 2, and a fresh Codex process retrieved the expected handoff. The local suite contains 32 tests with the MCP extra installed. The Phase 1 and legacy synthetic benchmarks reproduced their selection scores.
+
+## v0.3.1 cross-agent candidate
+
+The owner approved publishing v0.3.0 at the reviewed commit. The v0.3.1 branch adds an operator-only `axiom-mcp-review` command. It previews queued proposals, verifies that owner approval applies to the exact draft bytes, and offers an explicit hosted disclosure step. Canonical and policy writes remain separate, so a failed disclosure can be retried for the same active digest. See [the cross-agent workflow and limitations](CROSS_AGENT.md).
+
+The Claude Code configuration uses a project-local entry for the same synthetic AXIOM policy. Existing settings and other integrations were preserved. Keep local server connectivity distinct from a signed-in Claude model tool invocation. Cross-agent evidence comes from actual tool results in the two clients, and only synthetic evidence belongs in those hosted smoke runs. The [ChatGPT Web feasibility plan](CHATGPT_WEB_FEASIBILITY.md) starts with the existing manual bridge and evaluates a possible private tunnel later.

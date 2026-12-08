@@ -61,3 +61,7 @@ Approval activates the record locally. Hosted use still requires separate consen
 `axiom-mcp` loads a fixed vault identity and policy, then registers typed handlers with the official SDK. `memory_context` applies the configured project grant, validates the requested budget, and uses the existing engine to determine active lifecycle. The engine filters exact record digests before indexing, ranks with FTS5, and renders using the same context formatter as the CLI. The service lock and SQLite cache stay outside canonical memory. A proposal uses the existing session schema plus an atomic, no-overwrite write to the external spool.
 
 The adapter and CLI use separate locks. A read observes atomically published files with the existing validity and digest checks. A whole-vault transaction snapshot is outside this milestone. Stdio runs under the host's OS identity, so the launch profile and filesystem permissions are part of the trust boundary. The first demonstration uses a synthetic vault. Prompt-like text can appear in approved evidence and is quoted as untrusted data.
+
+## Shorter owner review in v0.3.1
+
+`axiom-mcp-review inspect` imports a queued proposal by ID and presents the exact draft digest. `approve` checks that digest as well as the revision, and an optional `--disclose` records separately authorized hosted consent. See the [cross-agent walkthrough](CROSS_AGENT.md) for the commands, retries, and revocation boundary.
