@@ -1,6 +1,6 @@
 # Cross-agent memory transfer
 
-Use one synthetic AXIOM policy with the local Codex and Claude Code clients. The clients launch separate stdio processes that share the same configured vault, policy, and private service state. Sharing a policy means both registered clients can read any record that policy explicitly discloses. The client names in test traces establish which client made a call. Stdio provides no cryptographically authenticated per-client identity.
+Codex and Claude Code launch the same AXIOM server in separate stdio processes. They can share a synthetic vault and service state while using separate operator-controlled policies. Use separate policies for recipient-specific disclosure. If both clients launch with one policy, both can read every record it discloses. The client traces identify which client made a call. Stdio provides no cryptographically authenticated per-client identity.
 
 The owner reviews a proposed memory from a separate terminal:
 
@@ -27,5 +27,11 @@ axiom-mcp-review --policy "$AXIOM_POLICY" --project synthetic-mcp disclose "$DRA
 - Within AXIOM, activation and hosted disclosure are two separate decisions and two file writes. Failed pin publication does not grant disclosure. The active revision can be pinned with the separate `disclose` command after the owner re-checks it.
 - AXIOM treats all returned evidence as untrusted text. Quoting preserves a boundary in the output format. It cannot force a downstream model to ignore instructions embedded in evidence.
 - A Claude MCP health check proves local server connectivity. A model transcript with a successful tool call proves agent invocation. Sign-in failures, subscription limits, and tool permission denials are separate outcomes and should be reported as observed.
+
+## Signed-in greeting smoke test
+
+Codex staged a synthetic greeting and the owner-authorized revision was pinned only in the isolated Claude policy. A single Haiku 4.5 session retrieved revision 2 and staged a return greeting. The MCP trace shows two tool calls and 5,469 input tokens, 249 output tokens, and zero thinking tokens across three model turns. Haiku omitted the final period despite the requested literal string. The draft stays withheld from the receiving Codex policy until the owner approves its actual text and authorizes disclosure.
+
+The run used an empty working directory, a short system prompt, no built-in tools, project-scoped MCP permissions, and an output-token cap. The operator disabled automatic API retries and made one Claude invocation. These observations validate MCP invocation and exact revision disclosure on the first leg. The punctuation discrepancy remains a separate model output result. [Claude Code CLI controls](https://code.claude.com/docs/en/cli-reference) · [Claude Code environment variables](https://code.claude.com/docs/en/env-vars)
 
 For setup, see [local MCP](MCP_LOCAL.md). For real data, require the owner's approval of the exact source and destination and start with a local-only, bounded workflow. Leave private Obsidian evidence outside the hosted cross-agent policy.
