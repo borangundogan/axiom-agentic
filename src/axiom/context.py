@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
+from .chunks import ChunkRanker
+from .evidence import EvidenceClause, EvidenceRequest, verify_evidence
 from .retrieval import query_terms
 from .passages import PassagePlan, SpanScorer, prepare_passages
 from .storage import AxiomError
@@ -27,6 +29,8 @@ class ContextOptions:
     passage_mode: str | None = None
     scorer: SpanScorer | None = None
     adaptive: bool = False
+    indexed_chunks: bool = False
+    clauses: tuple[EvidenceClause, ...] = ()
 
 
 def local_token_count(path: Path) -> Callable[[str], int]:
@@ -40,13 +44,15 @@ def local_token_count(path: Path) -> Callable[[str], int]:
     return lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids)
 
 
-def add_context_options(parser) -> None:
+def add_context_options(parser, *, local: bool = False) -> None:
     formats = parser.add_mutually_exclusive_group()
     formats.add_argument("--compact-context", action="store_true", help="quote short lexical excerpts")
     formats.add_argument("--passage-context", choices=("sentence", "passage"),
                          help="select exact sentences or adjacent passages using the local E5 model")
     parser.add_argument("--adaptive-context", action="store_true", help="stop adding weak or redundant passages")
     parser.add_argument("--context-tokenizer", type=Path, help="local LLM tokenizer.json used for packet accounting")
+    if local:
+        parser.add_argument("--verify-clauses", help="JSON object containing explicit evidence clauses")
 
 
 def configured_context(args, ranker, *, hosted: bool = False) -> ContextOptions:
@@ -59,8 +65,15 @@ def configured_context(args, ranker, *, hosted: bool = False) -> ContextOptions:
         exact = local_token_count(args.context_tokenizer)
         count = (lambda text: max(exact(text), estimated_tokens(text))) if hosted else exact
         label = "tokens (max of tokenizer count and UTF-8 bytes / 3)" if hosted else "tokens (local tokenizer)"
+    indexed = isinstance(ranker, ChunkRanker) and not (args.passage_context or args.compact_context)
+    clauses = ()
+    if raw := getattr(args, "verify_clauses", None):
+        if not indexed or len(raw) > 8000:
+            raise AxiomError("verify-clauses requires indexed chunk context and at most 8,000 characters")
+        clauses = EvidenceRequest.model_validate_json(raw).clauses
     return ContextOptions(count, label, args.passage_context,
-                          ranker.encoder.score_passages if args.passage_context else None, args.adaptive_context)
+                          ranker.encoder.score_passages if args.passage_context else None,
+                          args.adaptive_context, indexed, clauses)
 
 
 def _escaped(text: str) -> str:
@@ -168,6 +181,38 @@ def _joined_passages(sources, selected) -> str:
     return "".join(output)
 
 
+def _indexed_context(hits, header, fits, clauses, legacy):
+    cards = []
+    for (title, label, references, body), hit in zip(_sections(hits, ()), hits, strict=True):
+        for rank, span in enumerate(hit.spans):
+            excerpt = body[span.start:span.end]
+            location = f"Body characters {span.start}:{span.end} · SHA-256 {span.digest}"
+            heading = _section_header(title, label, [*references, location])
+            # The verifier ignores a line cut by a chunk boundary.
+            eligible = excerpt
+            if span.start and body[span.start - 1] != "\n":
+                eligible = eligible.partition("\n")[2]
+            if span.end < len(body) and body[span.end] != "\n":
+                eligible = eligible.rpartition("\n")[0]
+            cards.append((rank, heading + _quote(excerpt) + "\n", eligible))
+    for title, label, refs, text in _sections((), legacy):
+        cards.append((0, _section_header(title, label, refs) + _quote(text) + "\n", ""))
+
+    def summary(excerpts):
+        if not clauses:
+            return ""
+        status, states = verify_evidence(clauses, excerpts)
+        return f"\nEvidence status: {status}.\nClauses: {', '.join(states)}.\n"
+
+    output, evidence = header, []
+    for _, card, excerpt in sorted(cards, key=lambda row: row[0]):
+        if fits(output + card + summary([*evidence, excerpt])):
+            output += card
+            evidence.append(excerpt)
+    status = summary(evidence)
+    return output + status if fits(output + status) else output
+
+
 def render_context(project: str, hits: list["SearchHit"], budget: int, *,
                    legacy: tuple["LegacyExcerpt", ...] = (), compact_query: str | None = None,
                    query: str = "", options: ContextOptions = ContextOptions(),
@@ -183,6 +228,8 @@ def render_context(project: str, hits: list["SearchHit"], budget: int, *,
 
     if not fits(header):
         raise AxiomError("context header exceeds the selected token budget")
+    if options.indexed_chunks:
+        return _indexed_context(hits, header, fits, options.clauses, legacy) + footer
     if options.passage_mode is not None or compact_query is not None:
         if options.passage_mode is not None:
             plan = passage_plan or prepare_context_passages(hits, legacy, query, options)

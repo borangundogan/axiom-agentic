@@ -6,13 +6,15 @@ from hashlib import file_digest, sha256
 import os
 from pathlib import Path
 import sqlite3
+from typing import TypeVar
 
 from .models import Filters, Memory, TRUSTED
 from .relevance import AnswerabilityGate, RelevanceSignals, anchors, measure_relevance
 from .retrieval import query_index, query_terms
 from .storage import AxiomError, checked_path
 
-MODES = ("bm25", "dense", "hybrid")
+CHUNK_MODES = ("plain-chunk", "contextual-chunk", "chunk-hybrid")
+MODES = ("bm25", "dense", "hybrid", *CHUNK_MODES)
 E5_TOKENS = 256
 RRF_K = 60
 DEFAULT_SIMILARITY = 0.78
@@ -25,6 +27,7 @@ def add_retrieval_options(parser) -> None:
                         help="minimum cosine similarity for dense candidates")
     parser.add_argument("--answerability-gate", action="store_true",
                         help="abstain when dense or hybrid candidates have weak evidence")
+    parser.add_argument("--candidate-pool", type=int, default=40, help="candidate depth for chunk retrieval (1–200)")
 
 
 class E5Encoder:
@@ -59,6 +62,14 @@ class E5Encoder:
         self.np = np
         self.inputs = {item.name for item in self.session.get_inputs()}
 
+    def offset_tokenizer(self):
+        from tokenizers import Tokenizer
+
+        tokenizer = Tokenizer.from_str(self.tokenizer.to_str())
+        tokenizer.no_truncation()
+        tokenizer.no_padding()
+        return tokenizer
+
     def encode(self, texts: list[str], *, prefix: str):
         np = self.np
         encoded = self.tokenizer.encode_batch([f"{prefix}: {text}" for text in texts])
@@ -85,8 +96,11 @@ class E5Encoder:
         return scores
 
 
-def reciprocal_rank_fusion(*rankings: list[str]) -> list[str]:
-    scores: dict[str, float] = defaultdict(float)
+RankKey = TypeVar("RankKey", str, int)
+
+
+def reciprocal_rank_fusion(*rankings: list[RankKey]) -> list[RankKey]:
+    scores: dict[RankKey, float] = defaultdict(float)
     for ranking in rankings:
         for rank, record in enumerate(dict.fromkeys(ranking), 1):
             scores[record] += 1 / (RRF_K + rank)
@@ -168,12 +182,18 @@ class SemanticRanker:
 
 
 def configured_ranker(mode: str, directory: Path | None, similarity: float, *,
-                      answerability: bool = False) -> SemanticRanker | None:
+                      answerability: bool = False, pool: int = 40) -> SemanticRanker | None:
     if mode == "bm25":
         if answerability:
             raise AxiomError("the answerability gate requires dense or hybrid retrieval")
         return None
     if directory is None:
         raise AxiomError("select a local model directory with --embedding-model")
+    if mode in CHUNK_MODES:
+        from .chunks import ChunkRanker
+
+        if answerability or not 1 <= pool <= 200:
+            raise AxiomError("chunk retrieval requires a pool of 1–200 and no similarity gate")
+        return ChunkRanker(mode, E5Encoder(directory.expanduser()), similarity, pool=pool)
     return SemanticRanker(mode, E5Encoder(directory.expanduser()), similarity,
                           gate=AnswerabilityGate() if answerability else None)

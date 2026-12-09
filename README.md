@@ -53,7 +53,7 @@ Use the [legacy allowlist guide](docs/OBSIDIAN_INTEGRATION.md#v020-local-legacy-
 
 ## Optional local semantic retrieval
 
-BM25 remains the default. The optional semantic extra adds a local multilingual E5 model and a hybrid ranker for managed memory. The model assets stay on disk. Operators can try an answerability gate, exact sentence or passage selection, adaptive allocation, and local tokenizer accounting. See the [model setup](docs/INTELLIGENT_RETRIEVAL.md) and [seven-budget evaluation](docs/RELIABLE_RETRIEVAL.md).
+BM25 remains the default. The optional semantic extra adds local multilingual E5, hybrid ranking, and revision-bound chunk retrieval for managed memory. The model assets stay on disk. See the [model setup](docs/INTELLIGENT_RETRIEVAL.md) and [contextual retrieval options and evaluation](docs/CONTEXTUAL_EVALUATION.md).
 
 ## Local MCP preview
 

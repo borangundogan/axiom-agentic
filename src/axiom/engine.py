@@ -12,6 +12,7 @@ from uuid import UUID, uuid4, uuid5
 from pydantic import TypeAdapter
 import yaml
 
+from .chunks import ChunkRanker, Span
 from .context import ContextOptions, render_context
 from .models import (
     MAX_CONTEXT_BUDGET, Budget, Filters, Lifecycle, Memory, MemoryInput, MemoryType, ReindexReport, SessionUpdate, Settings,
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
 class SearchHit:
     memory: Memory
     path: str
+    spans: tuple[Span, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -130,8 +132,8 @@ class MemoryEngine:
             for key, row in records.items()
         }
 
-    def _hit(self, record: Record, memory: Memory) -> SearchHit:
-        return SearchHit(memory, record.path.relative_to(self.vault).as_posix())
+    def _hit(self, record: Record, memory: Memory, spans: tuple[Span, ...] = ()) -> SearchHit:
+        return SearchHit(memory, record.path.relative_to(self.vault).as_posix(), spans)
 
     def _new(self, project: str, data: MemoryInput, *, agent: str, source: str = "manual",
              source_session: UUID | None = None, record_id: UUID | None = None,
@@ -366,6 +368,7 @@ class MemoryEngine:
         records, invalid = self._scan(filters.project)
         effective = self._effective(records)
         digest = sha256()
+        fingerprints = {}
         for record_id in sorted(records):
             fingerprint = sha256(records[record_id].raw.encode())
             if allowed is not None:
@@ -374,13 +377,15 @@ class MemoryEngine:
                     del effective[record_id]
                     continue
             digest.update(fingerprint.digest())
+            fingerprints[str(record_id)] = fingerprint.hexdigest()
         state.mkdir(parents=True, mode=0o700, exist_ok=True)
-        rank = self.ranker.rank if self.ranker is not None else query_index
-        matched = rank(
-            state, {str(key): value for key, value in effective.items()}, filters,
-            query, digest.hexdigest(),
-        )
-        hits = [self._hit(records[UUID(value)], effective[UUID(value)]) for value in matched]
+        scoped = {str(key): value for key, value in effective.items()}
+        if isinstance(self.ranker, ChunkRanker) and query.strip():
+            ranked = self.ranker.rank_spans(state, scoped, fingerprints, filters, query, digest.hexdigest())
+        else:
+            rank = self.ranker.rank if self.ranker is not None else query_index
+            ranked = dict.fromkeys(rank(state, scoped, filters, query, digest.hexdigest()), ())
+        hits = [self._hit(records[UUID(key)], effective[UUID(key)], spans) for key, spans in ranked.items()]
         return hits, ReindexReport(indexed=len(records), invalid=invalid)
 
     def search_memory(self, filters: Filters, query: str) -> list[SearchHit]:

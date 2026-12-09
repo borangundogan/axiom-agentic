@@ -1,6 +1,6 @@
 # AXIOM codebase guide
 
-This walkthrough describes the v0.5.1 candidate. The CLI handles local managed and legacy context and digest-bound review of selected conversation imports. The MCP entry point uses the same engine for explicitly approved managed context. Both can enable local semantic retrieval, answerability gating, and bounded passage selection.
+This walkthrough describes the v0.5.2 candidate. The CLI handles local managed and legacy context and digest-bound review of selected conversation imports. The MCP entry point uses the same engine for explicitly approved managed context. Both can enable local dense retrieval, including revision-bound contextual chunks.
 
 ## Repository tree
 
@@ -15,6 +15,10 @@ This walkthrough describes the v0.5.1 candidate. The CLI handles local managed a
 ├── README.md
 ├── benchmarks/
 │   ├── fixtures.json
+│   ├── contextual_fixture.py
+│   ├── contextual_run.py
+│   ├── contextual_summary.py
+│   ├── gte_reranker.py
 │   ├── intelligent_holdout.json
 │   ├── intelligent_run.py
 │   ├── legacy_holdout.json
@@ -28,9 +32,11 @@ This walkthrough describes the v0.5.1 candidate. The CLI handles local managed a
 │   └── web_pilot.py
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── ADVANCED_RETRIEVAL_REVIEW.md
 │   ├── CHATGPT_BRIDGE.md
 │   ├── CHATGPT_WEB_FEASIBILITY.md
 │   ├── CODEBASE_GUIDE.md
+│   ├── CONTEXTUAL_EVALUATION.md
 │   ├── CROSS_AGENT.md
 │   ├── DECISIONS.md
 │   ├── DEPLOYMENT.md
@@ -56,9 +62,11 @@ This walkthrough describes the v0.5.1 candidate. The CLI handles local managed a
 ├── src/
 │   └── axiom/
 │       ├── __init__.py
+│       ├── chunks.py
 │       ├── cli.py
 │       ├── context.py
 │       ├── engine.py
+│       ├── evidence.py
 │       ├── legacy.py
 │       ├── mcp_owner.py
 │       ├── mcp_server.py
@@ -71,6 +79,7 @@ This walkthrough describes the v0.5.1 candidate. The CLI handles local managed a
 ├── tests/
 │   ├── conftest.py
 │   ├── test_bridge_cli.py
+│   ├── test_contextual.py
 │   ├── test_legacy.py
 │   ├── test_mcp.py
 │   ├── test_mcp_owner.py
@@ -86,12 +95,12 @@ The tree includes this documentation update. The virtual environment, Git intern
 
 | Scope | Python files | Physical lines | Function definitions | Classes |
 | --- | ---: | ---: | ---: | ---: |
-| Package in `src/axiom` | 13 | 2,408 | 121 | 35 |
-| Tests and fixtures | 8 | 1,146 | 75 | 2 |
-| Benchmark scripts | 6 | 993 | 37 | 1 |
-| Total | 27 | 4,547 | 233 | 38 |
+| Package in `src/axiom` | 15 | 2,761 | 134 | 40 |
+| Tests and fixtures | 9 | 1,252 | 81 | 3 |
+| Benchmark scripts | 10 | 1,443 | 56 | 2 |
+| Total | 34 | 5,456 | 271 | 45 |
 
-There are thirteen production modules including the package initializer, seven test case modules, one shared fixture module, and 48 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
+There are fifteen production modules including the package initializer, eight test case modules, one shared fixture module, and 54 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
 
 ## What to open in Visual Studio Code
 
@@ -105,6 +114,8 @@ There are thirteen production modules including the package initializer, seven t
 | [retrieval.py](../src/axiom/retrieval.py#L17) | Creates and refreshes the derived per-project SQLite index, compiles literal keyword queries, filters records, and ranks candidates. |
 | [semantic.py](../src/axiom/semantic.py#L30) | Loads the optional local E5 ONNX model, manages rebuildable project vectors, ranks with cosine, and fuses lexical and dense ranks. The semantic extra uses NumPy, ONNX Runtime, and Hugging Face Tokenizers. |
 | [relevance.py](../src/axiom/relevance.py#L45) | Measures cosine strength, the score margin and literal corroboration. Applies the optional answerability gate. |
+| [chunks.py](../src/axiom/chunks.py#L88) | Builds heading-aware chunks, updates parent-specific derived vectors, and fuses lexical, dense and document candidates with offset provenance. |
+| [evidence.py](../src/axiom/evidence.py#L34) | Checks retrieved source text against explicit scoped clauses using literal assertions and optional validity intervals. |
 | [passages.py](../src/axiom/passages.py#L75) | Builds exact sentence or adjacent-sentence offsets and selects passages that fit, prioritizing mixed-topic coverage. |
 | [context.py](../src/axiom/context.py#L171) | Renders whole records or exact spans with provenance under either a local tokenizer count or the byte estimate. |
 | [legacy.py](../src/axiom/legacy.py#L183) | Validates project and vault approvals, reads pinned sections through read-only file descriptors, builds an ephemeral index, and expands queries using an optional glossary. |
@@ -152,6 +163,10 @@ flowchart LR
     legacy --> sqlite
     engine --> context["context.py"]
     context --> passages["passages.py"]
+    context --> evidence["evidence.py"]
+    engine --> chunks["chunks.py"]
+    chunks --> semantic
+    chunks --> retrieval
     passages --> relevance
     retrieval --> storage
     retrieval --> models

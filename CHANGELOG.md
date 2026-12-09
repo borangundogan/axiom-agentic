@@ -1,6 +1,12 @@
 # Changelog
 
-## v0.5.1 — Candidate
+## v0.5.2 — Candidate
+
+- Add incremental, revision-bound plain and contextual chunk indexes and wider parent-aware hybrid retrieval.
+- Add exact chunk provenance and opt-in clause checks for scoped assertions.
+- Compare frozen local baselines, candidate pools, packet budgets, and gold controls on synthetic project families.
+
+## v0.5.1 — Reliable retrieval experiments
 
 - Add an optional dense or hybrid answerability gate calibrated on separate development queries.
 - Add exact sentence and adjacent-passage context, adaptive selection, model tokenizer accounting and configurable project and agent caps.

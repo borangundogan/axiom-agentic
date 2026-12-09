@@ -90,7 +90,7 @@ def _parser() -> argparse.ArgumentParser:
         if name == "context":
             command.add_argument("--task", help="task keywords (alternative to positional query)")
             command.add_argument("--budget", type=int, help="estimated token budget")
-            add_context_options(command)
+            add_context_options(command, local=True)
             command.add_argument("--legacy-manifest", type=Path, help="local file of approved legacy sources")
             command.add_argument("--legacy-audience", choices=["local", "hosted"],
                                  help="use hosted only with individually approved sources")
@@ -153,7 +153,10 @@ def _status_filter(value: str) -> Lifecycle | None:
 
 
 def _dump(hit):
-    return {"path": hit.path, "memory": hit.memory.model_dump(mode="json")}
+    payload = {"path": hit.path, "memory": hit.memory.model_dump(mode="json")}
+    if hit.spans:
+        payload["spans"] = [{"start": span.start, "end": span.end, "sha256": span.digest} for span in hit.spans]
+    return payload
 
 
 def _json(data) -> str:
@@ -196,7 +199,7 @@ def _run(args) -> str:
         return _json({"config": str(config.absolute()), **settings.model_dump(mode="json")})
 
     ranker = (configured_ranker(args.retrieval_mode, args.embedding_model, args.min_similarity,
-                               answerability=args.answerability_gate)
+                               answerability=args.answerability_gate, pool=args.candidate_pool)
               if args.command in {"search", "context"} else None)
     engine = MemoryEngine(load_settings(config), ranker=ranker)
     settings = engine.settings

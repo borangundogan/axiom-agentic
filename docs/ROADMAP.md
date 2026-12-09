@@ -11,6 +11,8 @@
 
 Adaptive RAG, Agentic RAG, Temporal RAG, GraphRAG and HippoRAG-inspired associative memory remain research proposals. Each needs a demonstrated gap, a held-out evaluation and a scoped permission design before implementation. [Research directions](RETRIEVAL_RESEARCH.md)
 
+The v0.5.2 candidate adds opt-in contextual chunks, parent-aware fusion and structured clause checks. Use the sealed local study and separate reranker result to decide which changes deserve further use before increasing the rate of ingestion in v0.6.0. [Advanced retrieval review](ADVANCED_RETRIEVAL_REVIEW.md) · [Contextual evaluation](CONTEXTUAL_EVALUATION.md)
+
 ## Proposed global Codex integration
 
 Keep repository-level guidance primary. After approval, an optional global instruction can tell Codex to check whether the current repository explicitly declares an AXIOM project and config. If both are present, retrieve narrow context for that task. For repositories with no mapping, continue without querying a vault. Use the same CLI and exchange schema from other agents. Git repositories may document a project slug. Keep private config paths and project mappings in local settings.

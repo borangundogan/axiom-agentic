@@ -1,5 +1,13 @@
 # AXIOM handoff
 
+## v0.5.2 contextual retrieval candidate
+
+The approved v0.5.1 commit `9490a09` is published on `main` and under the annotated `v0.5.1` tag. The original evaluation archive was hash-verified outside Git. The review and candidate are on `codex/v0.5.2-contextual-retrieval`.
+
+The frozen 50/100 synthetic evaluation compared exact E5, BM25, contextual chunks, two pool depths, and scoped verification. At 1,024 tokens chunk hybrid recovered all labeled evidence for 97.8% of relevant cases and answered 6/6 in the local Qwen subset. Dense whole reached 88.9% coverage and 4/6 exact answers. Both hit 100% coverage at 2,048 and missed the predeclared default-promotion threshold. The 10-candidate pool matched the 40-candidate pool on recall. The local verifier rejected ten unsupported structured cases at 2,048 and had no false abstentions among 70 fully supported cases. Its stated inputs include explicit scope and dates.
+
+All 54 local regressions passed. A real SDK stdio smoke test preserved a deep staging qualification with revision offsets and digest, denied a foreign project, and withheld an edited revision. The GTE model and tokenizer are pinned and the offline adapter is prepared. Download and the independent reranker run await owner approval. Keep the candidate opt-in. Repeat on independently written, more varied workloads before default changes or automatic ingestion. [Full study](CONTEXTUAL_EVALUATION.md) · [Architecture review](ADVANCED_RETRIEVAL_REVIEW.md)
+
 ## v0.5.1 reliable retrieval candidate
 
 The approved v0.5.0 commit `eede2be` is on `main` and the annotated `v0.5.0` tag. The original evaluation files were copied to a local archive with a verified SHA-256 manifest. The v0.5.1 work is on `codex/v0.5.1-reliable-retrieval`.

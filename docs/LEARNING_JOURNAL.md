@@ -1,5 +1,11 @@
 # Learning journal
 
+## v0.5.2 — Candidate retrieval, span coverage, and scoped support
+
+A parent can rank correctly without its decisive sentence ever appearing in the packet. A contextual chunk gives evidence deeper in a note its own lexical and semantic representation. Title and heading text can help locate the chunk, while only exact source text should be quoted as evidence. Grouping by parent keeps overlapping windows from casting repeated votes.
+
+Verification answers a separate question. A date-qualified staging value cannot establish a production value, even if the texts rank next to each other. Explicit assertions and offsets make a conservative check possible. Gold-retrieval and gold-context controls show whether a failure came from candidate selection, packet packing, or the answer model. [Protocol](CONTEXTUAL_EVALUATION.md)
+
 ## v0.5.1 — When retrieval should stop or abstain
 
 High cosine similarity measures topical closeness. A wide score margin suggests one result stands out, while overlap in meaningful words can corroborate an exact request. The development sweep showed that stricter thresholds also reject relevant evidence, including paraphrases. Fit these choices on development queries and reserve a fresh set for the report. An unsupported request can mention all the right entities and still ask for a fact the notes never state.

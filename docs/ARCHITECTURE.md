@@ -73,6 +73,24 @@ flowchart LR
 
 The gate uses signals from the already authorized snapshot. It can reduce weak results and can also omit useful ones. Activation and owner review still follow the existing workflow. Passage scoring uses only the retrieved text and keeps its character offsets. The renderer can give multiple topics a share of the available space and stop when further passages offer little new evidence. Its tokenizer is separate from the 256-subword E5 input and from the downstream model's complete context window. The [reliability benchmark](RELIABLE_RETRIEVAL.md) sweeps seven packet ceilings and measures each layer independently.
 
+### Optional contextual chunks in v0.5.2
+
+```mermaid
+flowchart LR
+    M["Authoritative Markdown"] --> A["Project scope, lifecycle and exact hosted pins"]
+    A --> C["Heading and paragraph analysis"]
+    C --> V["Incremental revision-bound E5 vectors"]
+    C --> F["In-memory chunk FTS5"]
+    A --> D["Document dense route"]
+    V --> R["Candidate pool and parent-aware RRF"]
+    F --> R
+    D --> R
+    R --> P["Exact quoted source ranges within budget"]
+    P --> S["Optional local structured clause verification"]
+```
+
+The authorized snapshot is passed to the ranker before chunking. SQLite stores offsets and vectors, and revision edits replace only affected parent rows. The lexical chunk table is ephemeral. Policy reload and digest validation follow the existing hosted boundary. Each quoted chunk identifies its record ID, revision, path, body offsets, and digest. The local verifier checks exact assertions for scope, conditions and validity intervals. Missing or conflicting clauses never imply a verified fact. [Architecture review](ADVANCED_RETRIEVAL_REVIEW.md) · [Evaluation protocol](CONTEXTUAL_EVALUATION.md)
+
 ## Scaling and failure modes
 
 Scanning and hashing a whole managed project on retrieval favors immediate visibility of manual note edits over throughput. Project indexes are rebuilt as a unit when the digest changes. Measure cold and warm lookup latency and scan size before adding incremental fingerprints or an explicit synchronization watcher. The file lock protects cooperating local processes. Obsidian edits and sync clients can race with filesystem operations, and they do not participate in the AXIOM revision protocol. Use the CLI for changes that need durable history and review.
