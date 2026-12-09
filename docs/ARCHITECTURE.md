@@ -91,6 +91,8 @@ flowchart LR
 
 The authorized snapshot is passed to the ranker before chunking. SQLite stores offsets and vectors, and revision edits replace only affected parent rows. The lexical chunk table is ephemeral. Policy reload and digest validation follow the existing hosted boundary. Each quoted chunk identifies its record ID, revision, path, body offsets, and digest. The local verifier checks exact assertions for scope, conditions and validity intervals. Missing or conflicting clauses never imply a verified fact. [Architecture review](ADVANCED_RETRIEVAL_REVIEW.md) · [Evaluation protocol](CONTEXTUAL_EVALUATION.md)
 
+The GTE cross-encoder lives in a separate offline benchmark. It reorders the existing pool, leaving the document route, source spans, and policy unchanged. The prose holdout showed a small rank gain at higher query cost, so the GTE runtime stays outside the production package. [Reranking results](RERANKING_EVALUATION.md)
+
 ## Scaling and failure modes
 
 Scanning and hashing a whole managed project on retrieval favors immediate visibility of manual note edits over throughput. Project indexes are rebuilt as a unit when the digest changes. Measure cold and warm lookup latency and scan size before adding incremental fingerprints or an explicit synchronization watcher. The file lock protects cooperating local processes. Obsidian edits and sync clients can race with filesystem operations, and they do not participate in the AXIOM revision protocol. Use the CLI for changes that need durable history and review.

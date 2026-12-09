@@ -27,6 +27,8 @@ This walkthrough describes the v0.5.2 candidate. The CLI handles local managed a
 │   ├── phase15.py
 │   ├── reliable_holdout.json
 │   ├── reliable_run.py
+│   ├── reranking_prose.json
+│   ├── reranking_run.py
 │   ├── run.py
 │   ├── session.example.json
 │   └── web_pilot.py
@@ -55,6 +57,7 @@ This walkthrough describes the v0.5.2 candidate. The CLI handles local managed a
 │   ├── PILOT_PROTOCOL.md
 │   ├── RELIABLE_RETRIEVAL.md
 │   ├── RELEASE_REVIEW.md
+│   ├── RERANKING_EVALUATION.md
 │   ├── RETRIEVAL_RESEARCH.md
 │   ├── ROADMAP.md
 │   └── SECURITY.md
@@ -97,8 +100,8 @@ The tree includes this documentation update. The virtual environment, Git intern
 | --- | ---: | ---: | ---: | ---: |
 | Package in `src/axiom` | 15 | 2,761 | 134 | 40 |
 | Tests and fixtures | 9 | 1,252 | 81 | 3 |
-| Benchmark scripts | 10 | 1,443 | 56 | 2 |
-| Total | 34 | 5,456 | 271 | 45 |
+| Benchmark scripts | 11 | 1,710 | 67 | 2 |
+| Total | 35 | 5,723 | 282 | 45 |
 
 There are fifteen production modules including the package initializer, eight test case modules, one shared fixture module, and 54 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
 
@@ -124,6 +127,7 @@ There are fifteen production modules including the package initializer, eight te
 | [__init__.py](../src/axiom/__init__.py) | Marks the Python package. |
 | [tests/](../tests) | Verifies persistence, review, retrieval, and the installed CLI. [test_mcp.py](../tests/test_mcp.py#L32) launches a real stdio server with the SDK client. |
 | [benchmarks/](../benchmarks) | Contains reproducible synthetic inputs, evaluation scripts, and a sample session packet. [web_pilot.py](../benchmarks/web_pilot.py) prepares a disposable read-only profile and measures real local MCP calls without a model. |
+| [reranking_run.py](../benchmarks/reranking_run.py) | Compares the same pool-10 hits with and without the offline, benchmark-only GTE adapter. Measures packed evidence and scores answers in a separate Ollama loopback pass. |
 | [README.md](../README.md) and [AGENTS.md](../AGENTS.md) | Explain installation and usage, plus workspace rules for memory scope, review, and handoffs. |
 | [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [SECURITY.md](SECURITY.md), and [MEMORY_SCHEMA.md](MEMORY_SCHEMA.md) | Explain the architecture, rationale, trust boundaries, and stored record format. |
 | [OBSIDIAN_INTEGRATION.md](OBSIDIAN_INTEGRATION.md) and [CHATGPT_BRIDGE.md](CHATGPT_BRIDGE.md) | Explain navigation, the proposed legacy-content boundary, and reviewed exchange with chat sessions. |

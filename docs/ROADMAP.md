@@ -11,7 +11,7 @@
 
 Adaptive RAG, Agentic RAG, Temporal RAG, GraphRAG and HippoRAG-inspired associative memory remain research proposals. Each needs a demonstrated gap, a held-out evaluation and a scoped permission design before implementation. [Research directions](RETRIEVAL_RESEARCH.md)
 
-The v0.5.2 candidate adds opt-in contextual chunks, parent-aware fusion and structured clause checks. Use the sealed local study and separate reranker result to decide which changes deserve further use before increasing the rate of ingestion in v0.6.0. [Advanced retrieval review](ADVANCED_RETRIEVAL_REVIEW.md) · [Contextual evaluation](CONTEXTUAL_EVALUATION.md)
+The v0.5.2 candidate adds opt-in contextual chunks, parent-aware fusion and structured clause checks. The pool-10 GTE comparison did not meet the production ranking or latency thresholds. Keep the cross-encoder in the benchmark and prioritize the owner-reviewed Automatic Memory Manager for v0.6.0. [Contextual evaluation](CONTEXTUAL_EVALUATION.md) · [Reranking decision](RERANKING_EVALUATION.md) · [Memory Manager design](MEMORY_MANAGER_DESIGN.md)
 
 ## Proposed global Codex integration
 

@@ -1,6 +1,7 @@
 """Optional, offline GTE reranking arm. Load only owner-approved local assets."""
 
 from hashlib import file_digest
+from math import isfinite
 
 
 REVISION = "9ba3cad4568fc0c9299265c963d1eb11df23840d"
@@ -23,6 +24,7 @@ class GTEReranker:
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         self.torch = torch
+        torch.set_num_threads(4)
         self.tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=False)
         self.model = AutoModelForSequenceClassification.from_pretrained(
             path, local_files_only=True, trust_remote_code=False, use_safetensors=True,
@@ -39,5 +41,7 @@ class GTEReranker:
                                         truncation=True, max_length=256, return_tensors="pt")
                 preds = self.model(**tokens).logits.flatten().tolist()
                 for (i, _), value in zip(batch, preds, strict=True):
+                    if not isfinite(value):
+                        raise ValueError("GTE returned a non-finite score")
                     scores[i] = max(scores.get(i, float("-inf")), value)
         return [hits[i] for i in sorted(range(len(hits)), key=lambda i: (-scores.get(i, float("-inf")), i))]

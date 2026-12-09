@@ -6,6 +6,8 @@ A parent can rank correctly without its decisive sentence ever appearing in the 
 
 Verification answers a separate question. A date-qualified staging value cannot establish a production value, even if the texts rank next to each other. Explicit assertions and offsets make a conservative check possible. Gold-retrieval and gold-context controls show whether a failure came from candidate selection, packet packing, or the answer model. [Protocol](CONTEXTUAL_EVALUATION.md)
 
+The local GTE cross-encoder improved the first result for the confirmed opening-hours example, while the paired evidence coverage was unchanged. Ranking model scores describe an ordering over a fixed candidate set. They cannot recover a source excluded from that set. A measured top-rank gain can stay in research when it costs more time than the workflow can justify. [Paired prose holdout](RERANKING_EVALUATION.md)
+
 ## v0.5.1 — When retrieval should stop or abstain
 
 High cosine similarity measures topical closeness. A wide score margin suggests one result stands out, while overlap in meaningful words can corroborate an exact request. The development sweep showed that stricter thresholds also reject relevant evidence, including paraphrases. Fit these choices on development queries and reserve a fresh set for the report. An unsupported request can mention all the right entities and still ask for a fact the notes never state.
