@@ -1,6 +1,6 @@
 # AXIOM codebase guide
 
-This walkthrough describes the v0.5.2 candidate. The CLI handles local managed and legacy context and digest-bound review of selected conversation imports. The MCP entry point uses the same engine for explicitly approved managed context. Both can enable local dense retrieval, including revision-bound contextual chunks.
+This walkthrough describes the v0.6.0 candidate. The CLI handles local managed and legacy context and digest-bound review of selected imports. The MCP entry point uses the same engine for explicitly approved managed context. Both retain the optional local dense and contextual chunk retrieval routes. The `axiom-events` entry point adds opt-in local event intake, policy triage, and crash recovery.
 
 ## Repository tree
 
@@ -15,6 +15,7 @@ This walkthrough describes the v0.5.2 candidate. The CLI handles local managed a
 ├── README.md
 ├── benchmarks/
 │   ├── fixtures.json
+│   ├── codex_event_demo.py
 │   ├── contextual_fixture.py
 │   ├── contextual_run.py
 │   ├── contextual_summary.py
@@ -23,6 +24,7 @@ This walkthrough describes the v0.5.2 candidate. The CLI handles local managed a
 │   ├── intelligent_run.py
 │   ├── legacy_holdout.json
 │   ├── legacy_run.py
+│   ├── memory_manager_run.py
 │   ├── phase15.json
 │   ├── phase15.py
 │   ├── reliable_holdout.json
@@ -51,6 +53,8 @@ This walkthrough describes the v0.5.2 candidate. The CLI handles local managed a
 │   ├── MCP_LOCAL.md
 │   ├── MCP_PERMISSIONS.md
 │   ├── MEMORY_MANAGER_DESIGN.md
+│   ├── MEMORY_MANAGER_EVALUATION.md
+│   ├── MEMORY_MANAGER_PILOT.md
 │   ├── MEMORY_SCHEMA.md
 │   ├── OBSIDIAN_INTEGRATION.md
 │   ├── PHASE_1_5_VALIDATION.md
@@ -73,6 +77,9 @@ This walkthrough describes the v0.5.2 candidate. The CLI handles local managed a
 │       ├── legacy.py
 │       ├── mcp_owner.py
 │       ├── mcp_server.py
+│       ├── memory_events.py
+│       ├── memory_intake.py
+│       ├── memory_manager.py
 │       ├── models.py
 │       ├── passages.py
 │       ├── relevance.py
@@ -87,6 +94,7 @@ This walkthrough describes the v0.5.2 candidate. The CLI handles local managed a
 │   ├── test_mcp.py
 │   ├── test_mcp_owner.py
 │   ├── test_memory.py
+│   ├── test_memory_manager.py
 │   ├── test_reliable_context.py
 │   └── test_semantic.py
 └── uv.lock
@@ -98,12 +106,12 @@ The tree includes this documentation update. The virtual environment, Git intern
 
 | Scope | Python files | Physical lines | Function definitions | Classes |
 | --- | ---: | ---: | ---: | ---: |
-| Package in `src/axiom` | 15 | 2,761 | 134 | 40 |
-| Tests and fixtures | 9 | 1,252 | 81 | 3 |
-| Benchmark scripts | 11 | 1,710 | 67 | 2 |
-| Total | 35 | 5,723 | 282 | 45 |
+| Package in `src/axiom` | 18 | 3,330 | 165 | 48 |
+| Tests and fixtures | 10 | 1,449 | 95 | 3 |
+| Benchmark scripts | 13 | 1,990 | 72 | 3 |
+| Total | 41 | 6,769 | 332 | 54 |
 
-There are fifteen production modules including the package initializer, eight test case modules, one shared fixture module, and 54 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
+There are 18 production modules including the package initializer, nine test modules, one shared fixture module, and 62 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
 
 ## What to open in Visual Studio Code
 
@@ -124,6 +132,9 @@ There are fifteen production modules including the package initializer, eight te
 | [legacy.py](../src/axiom/legacy.py#L183) | Validates project and vault approvals, reads pinned sections through read-only file descriptors, builds an ephemeral index, and expands queries using an optional glossary. |
 | [mcp_owner.py](../src/axiom/mcp_owner.py#L73) | Runs operator-only proposal inspection, same-digest approval, and explicit policy pinning. |
 | [mcp_server.py](../src/axiom/mcp_server.py#L101) | Loads a fixed operator policy, publishes typed stdio tools, and refuses proposal grants in a read-only launch. |
+| [memory_events.py](../src/axiom/memory_events.py#L39) | Validates event and policy schemas. Classifies selected excerpts and proposes duplicate, conflict, and recency dispositions. |
+| [memory_intake.py](../src/axiom/memory_intake.py#L58) | Parses explicit selections from the Codex hook or local CLI and optionally loads the existing E5 encoder. |
+| [memory_manager.py](../src/axiom/memory_manager.py#L34) | Persists event, plan, and receipt journals and resumes interrupted processing with stable canonical record IDs. |
 | [__init__.py](../src/axiom/__init__.py) | Marks the Python package. |
 | [tests/](../tests) | Verifies persistence, review, retrieval, and the installed CLI. [test_mcp.py](../tests/test_mcp.py#L32) launches a real stdio server with the SDK client. |
 | [benchmarks/](../benchmarks) | Contains reproducible synthetic inputs, evaluation scripts, and a sample session packet. [web_pilot.py](../benchmarks/web_pilot.py) prepares a disposable read-only profile and measures real local MCP calls without a model. |
@@ -148,6 +159,12 @@ flowchart LR
     owner["axiom-mcp-review · mcp_owner.py"] --> engine
     owner --> mcp
     owner --> storage
+    events["axiom-events · memory_intake.py"] --> worker["memory_manager.py"]
+    events --> semantic
+    worker --> rules["memory_events.py"]
+    worker --> engine
+    worker --> storage
+    rules --> models
     cli --> engine["engine.py"]
     cli --> models["models.py"]
     cli --> storage["storage.py"]
@@ -234,3 +251,7 @@ When granted, [`propose_memory()`](../src/axiom/mcp_server.py#L142) delegates to
 ## Follow the owner decision
 
 [`inspect_proposal()`](../src/axiom/mcp_owner.py#L21) reads the proposal from the operator-owned spool and checks its deterministic session ID. It calls the existing import and presents a canonical [review snapshot](../src/axiom/engine.py#L197) with an exact SHA-256. The owner command passes the viewed revision and digest to engine review. [`disclose_revision()`](../src/axiom/mcp_owner.py#L46) checks the exact active revision before adding a policy pin, with a retry path for a separate disclosure write. No dependency was added for this owner flow. [Cross-agent commands](CROSS_AGENT.md)
+
+## Follow a local event
+
+[`codex_event()`](../src/axiom/memory_intake.py#L58) turns an explicitly marked prompt excerpt into a stable event. [`enqueue()`](../src/axiom/memory_manager.py#L78) checks the route and persists the payload digest. [`_process_one()`](../src/axiom/memory_manager.py#L160) recovers a plan or classifies the event against project records, imports a draft if applicable, and writes the receipt. [`_activate()`](../src/axiom/memory_manager.py#L214) rechecks policy, quota, canonical snapshot and the exact draft while cooperating with the vault writer lock. Local automatic saves remain unverified and use the existing hosted disclosure boundary. [Pilot instructions](MEMORY_MANAGER_PILOT.md)

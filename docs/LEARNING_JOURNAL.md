@@ -1,5 +1,13 @@
 # Learning journal
 
+## v0.6.0 — Durable intake and authority
+
+An event ID identifies one intake occurrence. A normalized digest identifies equivalent content. These serve different jobs. The ID makes retries safe after a crash. A digest or an embedding can find candidate duplicates across different events. A semantic match is a review signal because scope or qualifications can differ.
+
+The write-ahead plan gives a replay the same session and Markdown identity. A receipt records what actually happened. Between drafting and activation, the policy and project snapshot must still support the proposed automatic action. Managed local activation confers no hosted disclosure rights. [Design](MEMORY_MANAGER_DESIGN.md)
+
+The deterministic benchmark missed one paraphrased duplicate and saved it locally. Using the existing E5 model flagged the duplicate for review at a cold-start cost of about 754 ms. This supports a bounded optional check and a review-only start for real data. [Evaluation](MEMORY_MANAGER_EVALUATION.md)
+
 ## v0.5.2 — Candidate retrieval, span coverage, and scoped support
 
 A parent can rank correctly without its decisive sentence ever appearing in the packet. A contextual chunk gives evidence deeper in a note its own lexical and semantic representation. Title and heading text can help locate the chunk, while only exact source text should be quoted as evidence. Grouping by parent keeps overlapping windows from casting repeated votes.

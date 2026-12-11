@@ -1,6 +1,12 @@
 # Changelog
 
-## v0.5.2 — Candidate
+## v0.6.0 — Candidate
+
+- Add a durable local event journal, deterministic triage, project policies and exact revision review.
+- Add an optional local E5 duplicate check and a scoped Codex prompt hook adapter.
+- Verify automatic local activation, retry recovery and independent hosted disclosure with disposable data.
+
+## v0.5.2 — Contextual retrieval
 
 - Add incremental, revision-bound plain and contextual chunk indexes and wider parent-aware hybrid retrieval.
 - Add exact chunk provenance and opt-in clause checks for scoped assertions.

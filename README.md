@@ -58,3 +58,7 @@ BM25 remains the default. The optional semantic extra adds local multilingual E5
 ## Local MCP preview
 
 Install the optional MCP dependencies with `uv sync --locked --extra mcp`. The [MCP guide](docs/MCP_LOCAL.md) covers a synthetic Codex or Claude Code profile, disclosure pins, and the separate owner review path.
+
+## Local Memory Manager
+
+`axiom-events` accepts selected local events, applies an explicit project policy, and records the outcome. The optional Codex hook captures marked prompts. The sample policies ship disabled, and model inference is optional. [Pilot steps](docs/MEMORY_MANAGER_PILOT.md) · [Evaluation](docs/MEMORY_MANAGER_EVALUATION.md)

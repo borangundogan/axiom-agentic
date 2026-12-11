@@ -1,12 +1,20 @@
 # AXIOM handoff
 
+## v0.6.0 Memory Manager candidate
+
+The approved v0.5.2 commit `cb7c527` is published on `main` and under the annotated `v0.5.2` tag. The original 24 evidence files were hash-verified and archived outside Git. v0.6.0 development is on `codex/v0.6.0-memory-manager`.
+
+The candidate persists original events, write-ahead session plans and final receipts. It supports project and scope authorization, deterministic categories, exact duplicates, optional local embedding-based review suggestions, conflict and age checks, local activation, and exact owner review. Real-data automation is disabled. A native Codex CLI hook skipped one ordinary synthetic prompt and automatically processed one marked prompt into local revision 2 using a scripted loopback provider.
+
+All 62 local regressions passed. The 26-event benchmark measured 95.2% importance precision, 90.9% importance recall and 88.5% category accuracy. The rules arm saved one paraphrased duplicate. The optional E5 arm routed it to review, using two local embedding batches and 41 input tokens. Start any owner-approved real pilot in review-only mode with one source and an isolated AXIOM project. [Evaluation](MEMORY_MANAGER_EVALUATION.md) · [Pilot](MEMORY_MANAGER_PILOT.md)
+
 ## v0.5.2 contextual retrieval candidate
 
 The approved v0.5.1 commit `9490a09` is published on `main` and under the annotated `v0.5.1` tag. The original evaluation archive was hash-verified outside Git. The review and candidate are on `codex/v0.5.2-contextual-retrieval`.
 
 The frozen 50/100 synthetic evaluation compared exact E5, BM25, contextual chunks, two pool depths, and scoped verification. At 1,024 tokens chunk hybrid recovered all labeled evidence for 97.8% of relevant cases and answered 6/6 in the local Qwen subset. Dense whole reached 88.9% coverage and 4/6 exact answers. Both hit 100% coverage at 2,048 and missed the predeclared default-promotion threshold. The 10-candidate pool matched the 40-candidate pool on recall. The local verifier rejected ten unsupported structured cases at 2,048 and had no false abstentions among 70 fully supported cases. Its stated inputs include explicit scope and dates.
 
-All 54 local regressions passed. A real SDK stdio smoke test preserved a deep staging qualification with revision offsets and digest, denied a foreign project, and withheld an edited revision. The approved pinned GTE model and tokenizer were hash-verified and evaluated offline. On the independent prose set, GTE raised Precision@1 from 70.8% to 75.0% and added 437 ms p95 latency. Precision@3, Recall@5, and packed fact coverage stayed the same. At 2,048, exact grounded answers fell from 6/12 to 5/12. GTE remains in the benchmark. The next development priority is the v0.6.0 Automatic Memory Manager with owner review and separate hosted disclosure. This v0.5.2 candidate awaits publication approval. [Contextual study](CONTEXTUAL_EVALUATION.md) · [Reranking results](RERANKING_EVALUATION.md)
+All 54 local regressions passed. A real SDK stdio smoke test preserved a deep staging qualification with revision offsets and digest, denied a foreign project, and withheld an edited revision. The approved pinned GTE model and tokenizer were hash-verified and evaluated offline. On the independent prose set, GTE raised Precision@1 from 70.8% to 75.0% and added 437 ms p95 latency. Precision@3, Recall@5, and packed fact coverage stayed the same. At 2,048, exact grounded answers fell from 6/12 to 5/12. GTE remains in the benchmark. [Contextual study](CONTEXTUAL_EVALUATION.md) · [Reranking results](RERANKING_EVALUATION.md)
 
 ## v0.5.1 reliable retrieval candidate
 

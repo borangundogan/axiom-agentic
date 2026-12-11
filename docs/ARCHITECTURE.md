@@ -18,6 +18,22 @@ flowchart LR
 
 ## Storage and navigation
 
+### Event-driven intake in v0.6.0
+
+```mermaid
+flowchart LR
+    H["Owner-selected excerpt or marked Codex prompt"] --> E["Durable event and source digest"]
+    E --> D["Bound project, privacy, importance and duplicate rules"]
+    D --> I["Ignore receipt"]
+    D --> P["Write-ahead session plan"]
+    P --> M["Exact Markdown draft"]
+    M --> G["Owner review or authorized low-risk guard"]
+    G --> R["Active local record and receipt"]
+    R --> S["Separate owner decision for hosted pins"]
+```
+
+The worker's private journal lives beside derived state, while durable memory stays in Markdown. Both automation and manual review use the existing session and revision engine. Startup and model discovery follow their earlier boundaries. [Memory Manager design](MEMORY_MANAGER_DESIGN.md)
+
 The implementation repo, private configuration, external search state, and Obsidian knowledge are distinct stores. `AXIOM/Start Here.md` provides the link into the owner's navigation. The default managed-memory search scans only its owned namespace under the selected vault. Project identifiers are validated and choose physical subdirectories and per-project indexes. Domains and tags describe material within a project. See the [integration proposal](OBSIDIAN_INTEGRATION.md).
 
 ```text
