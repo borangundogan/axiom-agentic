@@ -1,6 +1,6 @@
 # AXIOM codebase guide
 
-This walkthrough describes the v0.6.0 candidate. The CLI handles local managed and legacy context and digest-bound review of selected imports. The MCP entry point uses the same engine for explicitly approved managed context. Both retain the optional local dense and contextual chunk retrieval routes. The `axiom-events` entry point adds opt-in local event intake, policy triage, and crash recovery.
+This walkthrough describes the v0.6.1 candidate. The CLI handles local managed and legacy context and digest-bound review of selected imports. The MCP entry point uses the same engine for explicitly approved managed context. Both retain the optional local dense and contextual chunk retrieval routes. The `axiom-events` entry point handles opt-in local event intake, policy triage, and crash recovery. The [pilot review](MEMORY_PILOT_REVIEW.md) shows how the existing entry points behaved on a real source.
 
 ## Repository tree
 
@@ -25,6 +25,7 @@ This walkthrough describes the v0.6.0 candidate. The CLI handles local managed a
 │   ├── legacy_holdout.json
 │   ├── legacy_run.py
 │   ├── memory_manager_run.py
+│   ├── memory_pilot_run.py
 │   ├── phase15.json
 │   ├── phase15.py
 │   ├── reliable_holdout.json
@@ -55,6 +56,7 @@ This walkthrough describes the v0.6.0 candidate. The CLI handles local managed a
 │   ├── MEMORY_MANAGER_DESIGN.md
 │   ├── MEMORY_MANAGER_EVALUATION.md
 │   ├── MEMORY_MANAGER_PILOT.md
+│   ├── MEMORY_PILOT_REVIEW.md
 │   ├── MEMORY_SCHEMA.md
 │   ├── OBSIDIAN_INTEGRATION.md
 │   ├── PHASE_1_5_VALIDATION.md
@@ -108,8 +110,8 @@ The tree includes this documentation update. The virtual environment, Git intern
 | --- | ---: | ---: | ---: | ---: |
 | Package in `src/axiom` | 18 | 3,330 | 165 | 48 |
 | Tests and fixtures | 10 | 1,449 | 95 | 3 |
-| Benchmark scripts | 13 | 1,990 | 72 | 3 |
-| Total | 41 | 6,769 | 332 | 54 |
+| Benchmark scripts | 14 | 2,138 | 74 | 3 |
+| Total | 42 | 6,917 | 334 | 54 |
 
 There are 18 production modules including the package initializer, nine test modules, one shared fixture module, and 62 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
 

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -53,7 +54,7 @@ class FixtureModel(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def demo(root):
+def demo(root, *, probe_stop=False):
     # Refuse the isolated trust override if any unrelated user or system hooks are present.
     user = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").resolve()
     system = Path("/etc/codex")
@@ -87,6 +88,34 @@ def demo(root):
     prefix = [sys.executable, "-m", "axiom.memory_intake", "--config", str(config), "--policy", str(policy_path)]
     with (hook_dir / "hooks.json").open("w") as out:
         subprocess.run(prefix + ["hook-config", "--route", "axiom", "--cwd", str(workspace)], stdout=out, check=True)
+    stop_log = root / "stop-probe.jsonl"
+    if probe_stop:
+        # Retain signal presence only. The probe never queues assistant text or opens transcripts.
+        probe = """
+import json, sys
+
+raw = sys.stdin.buffer.read(128001)
+if len(raw) > 128000:
+    sys.exit(1)
+payload = json.loads(raw)
+row = {
+    "event": payload.get("hook_event_name"),
+    "has_turn_id": bool(payload.get("turn_id")),
+    "has_session_id": bool(payload.get("session_id")),
+    "assistant_matches_fixture": payload.get("last_assistant_message") == "Synthetic fixture complete.",
+    "stop_hook_active": payload.get("stop_hook_active"),
+}
+with open(sys.argv[1], "a", encoding="utf-8") as out:
+    out.write(json.dumps(row) + "\\n")
+""".lstrip()
+        script = root / "stop-probe.py"
+        script.write_text(probe)
+        hooks_path = hook_dir / "hooks.json"
+        hooks = json.loads(hooks_path.read_text())
+        hooks["hooks"]["Stop"] = [{"hooks": [{
+            "type": "command", "command": shlex.join([sys.executable, str(script), str(stop_log)]), "timeout": 5,
+        }]}]
+        hooks_path.write_text(json.dumps(hooks))
     version = subprocess.check_output(["codex", "--version"], text=True).strip()
     with ThreadingHTTPServer(("127.0.0.1", 0), FixtureModel) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
@@ -132,6 +161,9 @@ def demo(root):
                 "fixture_requests": FixtureModel.requests, "model_calls": 0, "event_id": str(receipt.event_id),
                 "receipt": str(manager.state / "receipts" / f"{receipt.event_id}.json"),
                 "record": str(vault / hit.path), "revision": receipt.revision}
+    if probe_stop:
+        signals = [json.loads(line) for line in stop_log.read_text().splitlines()] if stop_log.exists() else []
+        evidence["stop_probe"] = {"events": signals, "transcripts_opened": 0, "assistant_events_queued": 0}
     (root / "proof.json").write_text(json.dumps(evidence, indent=2) + "\n")
     return evidence
 
@@ -139,4 +171,6 @@ def demo(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    print(json.dumps(demo(parser.parse_args().destination), indent=2))
+    parser.add_argument("--probe-stop", action="store_true", help="measure the documented Stop payload in this fixture")
+    args = parser.parse_args()
+    print(json.dumps(demo(args.destination, probe_stop=args.probe_stop), indent=2))

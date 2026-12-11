@@ -11,7 +11,7 @@
 
 Adaptive RAG, Agentic RAG, Temporal RAG, GraphRAG and HippoRAG-inspired associative memory remain research proposals. Each needs a demonstrated gap, a held-out evaluation and a scoped permission design before implementation. [Research directions](RETRIEVAL_RESEARCH.md)
 
-v0.5.2 shipped contextual chunks, parent-aware fusion and structured clause checks, with GTE kept in the benchmark. The v0.6.0 candidate adds a local event queue, policy-controlled triage and native selected-input capture from Codex. The next step after candidate review is the owner-approved, review-only AXIOM pilot. Use its evidence to decide which exact topics deserve automatic activation. [Reranking decision](RERANKING_EVALUATION.md) · [Pilot steps](MEMORY_MANAGER_PILOT.md)
+v0.5.2 shipped contextual chunks, parent-aware fusion and structured clause checks, with GTE kept in the benchmark. v0.6.0 shipped a local event queue, policy-controlled triage and native selected-input capture from Codex. The v0.6.1 candidate completed one owner-controlled reference transfer in review-only mode. The proposed next steps are a project-local Stop extraction trial against a labeled set of natural completions and a dry-run inventory for ignored-event retention. Keep automatic activation and hosted disclosure independently gated. [Reranking decision](RERANKING_EVALUATION.md) · [Pilot review](MEMORY_PILOT_REVIEW.md)
 
 ## Proposed global Codex integration
 

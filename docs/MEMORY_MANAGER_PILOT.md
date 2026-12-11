@@ -2,6 +2,8 @@
 
 The initial real pilot is one low-risk AXIOM development reference in an isolated AXIOM project. Keep the route review-only for the first batch and choose one private local markdown reference or source locator you have already approved. Phase 1–5 retrieval, other agent configurations, and the original Obsidian vault are independent of this pilot. Real-data settings are still disabled.
 
+The v0.6.1 walkthrough completed these steps on one revision-pinned public development reference and disabled intake afterward. [Measured results and next proposals](MEMORY_PILOT_REVIEW.md)
+
 ## Set up the disposable synthetic demo
 
 ```sh

@@ -1,5 +1,11 @@
 # Learning journal
 
+## v0.6.1 — Completion signals and evidence
+
+A turn-completion event establishes that an agent finished a response. It cannot verify the claims in that response. The synthetic Stop probe established which fields are available locally without opening a transcript. Reusing the final message bounds intake, while exact excerpts preserve qualifiers for audit. The same rule can miss durable facts expressed indirectly and surface work that was only planned or hypothesized. Review remains the point where a proposed memory is checked against its source.
+
+The real pilot showed two separate retrieval failure modes on one correctly approved note. Literal overlap surfaced an unrelated question, while changed wording hid a relevant one. Neither failure was caused by the intake decision. A future benchmark should score selection, source verification, and retrieval independently. [Pilot results](MEMORY_PILOT_REVIEW.md)
+
 ## v0.6.0 — Durable intake and authority
 
 An event ID identifies one intake occurrence. A normalized digest identifies equivalent content. These serve different jobs. The ID makes retries safe after a crash. A digest or an embedding can find candidate duplicates across different events. A semantic match is a review signal because scope or qualifications can differ.

@@ -1,8 +1,16 @@
 # AXIOM handoff
 
-## v0.6.0 Memory Manager candidate
+## v0.6.1 review-only pilot candidate
 
-The approved v0.5.2 commit `cb7c527` is published on `main` and under the annotated `v0.5.2` tag. The original 24 evidence files were hash-verified and archived outside Git. v0.6.0 development is on `codex/v0.6.0-memory-manager`.
+The approved v0.6.0 commit `07c7a36` is published on `main` and the annotated `v0.6.0` tag. The ten original evaluation files and hashes were verified in the local archive. v0.6.1 development is on `codex/v0.6.1-real-memory-pilot`.
+
+The owner approved one exact public AXIOM reference for intake and separately approved its digest-bound local activation. Revision 2 was retrieved by a fresh CLI process. Same-event replay returned the original receipt and left one record. The queue is paused, the real route has been disabled, and the hosted disclosure scope is empty. The small BM25 check retrieved two of three relevant questions and one of two unrelated questions. Original pilot evidence remains outside Git.
+
+The separate disposable fixture recognized seven of eight expected dispositions. Classification cues selected important prose at 62.5% precision and 83.3% recall. A local `Stop` hook probe verified the final-message field without reading a transcript or queuing output. Review the [pilot results and retention design](MEMORY_PILOT_REVIEW.md) before approving any live post-task extraction or ignored-event compaction.
+
+## v0.6.0 Memory Manager
+
+The approved v0.5.2 commit `cb7c527` is published under the annotated `v0.5.2` tag. The original 24 evidence files were hash-verified and archived outside Git. The v0.6.0 work was reviewed on `codex/v0.6.0-memory-manager`.
 
 The candidate persists original events, write-ahead session plans and final receipts. It supports project and scope authorization, deterministic categories, exact duplicates, optional local embedding-based review suggestions, conflict and age checks, local activation, and exact owner review. Real-data automation is disabled. A native Codex CLI hook skipped one ordinary synthetic prompt and automatically processed one marked prompt into local revision 2 using a scripted loopback provider.
 

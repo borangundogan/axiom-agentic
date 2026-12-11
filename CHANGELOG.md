@@ -1,6 +1,12 @@
 # Changelog
 
-## v0.6.0 — Candidate
+## v0.6.1 — Candidate
+
+- Complete an owner-approved, review-only pilot with one revision-pinned development reference.
+- Reproduce paraphrase, revision, conflict, staleness and local extraction checks in a disposable vault.
+- Verify Codex `Stop` signals with a synthetic local probe and document the proposed retention and extraction boundaries.
+
+## v0.6.0 — Automatic Memory Manager
 
 - Add a durable local event journal, deterministic triage, project policies and exact revision review.
 - Add an optional local E5 duplicate check and a scoped Codex prompt hook adapter.
