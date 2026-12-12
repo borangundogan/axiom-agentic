@@ -1,5 +1,6 @@
 import asyncio
 from hashlib import sha256
+import json
 from pathlib import Path
 import sys
 from uuid import uuid4
@@ -10,7 +11,8 @@ from pydantic import ValidationError
 from axiom.memory_events import Policy, Profile
 from axiom.memory_manager import MemoryManager
 from axiom.models import Lifecycle, Verification
-from axiom.semantic_experiment import Ballot, Message, Nomination, Quote, SourceWindow, ground, stage
+from axiom.semantic_experiment import Ballot, Message, Nomination, Quote, SourceWindow, WorkProof, ground, stage
+from axiom.semantic_host import NativeBallot, NativeNomination, Trial, TrialPacket
 from axiom.storage import AxiomError
 
 
@@ -110,3 +112,64 @@ def test_actual_stdio_exposes_only_pinned_proposal(experiment, tmp_path):
 
     asyncio.run(invoke())
     assert not manager.engine.export_memories("demo")
+
+
+def test_native_authority_and_independent_artifact(experiment):
+    manager, _, window, ballot, _ = experiment
+    consent, = ballot.candidates
+    user_evidence = (consent.evidence[-1],)
+    for verdict in ("approved_decision", "refusal", "revocation", "example_authorization"):
+        candidate = NativeNomination(verdict=verdict, evidence=user_evidence)
+        assert ground(window, candidate, "host").verdict == verdict
+        with pytest.raises(AxiomError, match="role"):
+            ground(window, candidate.model_copy(update={"evidence": (consent.evidence[0],)}), "host")
+    for verdict in ("hypothetical", "example_authorization"):
+        assert not stage(manager, "experiment", window, NativeBallot(candidates=(
+            NativeNomination(verdict=verdict, evidence=user_evidence),)), "host")
+    with pytest.raises(ValidationError):
+        NativeNomination.model_validate(consent.model_dump())
+
+    report = Quote(message_id="answer", quote="Production stays as it is.")
+    claim = NativeNomination(verdict="claimed_work", evidence=(report,))
+    assert ground(window, claim, "host").evidence[0].role == "assistant"
+    verified = NativeNomination(verdict="verified_work", evidence=(report,))
+    with pytest.raises(AxiomError, match="independent artifact"):
+        ground(window, verified, "host")
+    text = "Independent fixture read confirmed production mode was unchanged."
+    with pytest.raises(ValidationError, match="digest mismatch"):
+        WorkProof(id="receipt", text=text, sha256="0" * 64, assistant_id="answer")
+    proof = WorkProof(id="receipt", text=text, sha256=sha256(text.encode()).hexdigest(), assistant_id="answer")
+    pinned = SourceWindow.model_validate(window.model_dump() | {"work_proof": proof.model_dump()})
+    final = verified.model_copy(update={"evidence": (report, Quote(message_id="receipt", quote=text))})
+    receipt, = stage(manager, "experiment", pinned, NativeBallot(candidates=(final,)), "host")
+    assert receipt.decision.action == "review"
+    semantic = manager.inspect(receipt.event_id)["intake"].event.semantic
+    assert semantic.verdict == "verified_work" and semantic.evidence[-1].role == "artifact"
+    assert manager.engine.get_memory("demo", receipt.record_id).memory.verification == Verification.UNVERIFIED
+
+
+def test_native_packet_stdio_trace_rejects_foreign_and_retains_example_label(experiment, tmp_path):
+    mcp = pytest.importorskip("mcp")
+    manager, config, window, ballot, _ = experiment
+    path = tmp_path / "packet.json"
+    packet = TrialPacket(trials={"mx01-1": Trial(route="experiment", window=window)})
+    path.write_text(packet.model_dump_json())
+    params = mcp.StdioServerParameters(command=sys.executable, args=["-m", "axiom.semantic_host", "--config", str(config),
+        "--policy", str(manager.policy_path), "--packet", str(path), "--sha256", sha256(path.read_bytes()).hexdigest()])
+    candidate = NativeNomination(verdict="example_authorization", evidence=ballot.candidates[0].evidence)
+
+    async def invoke():
+        async with mcp.Client(params) as client:
+            assert [tool.name for tool in (await client.list_tools()).tools] == ["nominate_trial"]
+            raw = NativeBallot(candidates=(candidate,)).model_dump(mode="json")
+            rejected = await client.call_tool("nominate_trial", {"trial_id": "foreign", "ballot": raw})
+            assert rejected.is_error
+            accepted = await client.call_tool("nominate_trial", {"trial_id": "mx01-1", "ballot": raw})
+            assert not accepted.is_error and accepted.structured_content == {"receipts": []}
+
+    asyncio.run(invoke())
+    traces = [json.loads(p.read_text()) for p in (manager.state / "native-trace").glob("*.json")]
+    assert len(traces) == 2
+    assert [r["candidates"] for r in traces if r["error"]] == [[]]
+    assert [r["candidates"][0]["verdict"] for r in traces if not r["error"]] == ["example_authorization"]
+    assert not manager.engine.export_memories("demo", lifecycle=None)

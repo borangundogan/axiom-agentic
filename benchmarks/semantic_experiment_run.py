@@ -7,11 +7,11 @@ import json
 from pathlib import Path
 from statistics import median, quantiles
 from time import perf_counter
+from typing import Literal
 from urllib.request import build_opener, ProxyHandler, Request
 
 from pydantic import TypeAdapter, ValidationError
 
-from axiom.memory_events import Verdict
 from axiom.memory_extraction import extract
 from axiom.semantic_experiment import Ballot, Nomination, Quote, SourceWindow, ground
 from axiom.storage import AxiomError
@@ -24,8 +24,9 @@ ORIGIN = "http://127.0.0.1:11434"
 CLIENT = build_opener(ProxyHandler({}))
 EVIDENCE = {"type": "object", "additionalProperties": False, "required": ["message_id", "quote"],
             "properties": {"message_id": {"type": "string"}, "quote": {"type": "string"}}}
+V063_VERDICT = Literal["decision", "preference", "suggestion", "completed_work", "finding", "reference", "handoff", "hypothetical"]
 CANDIDATE = {"type": "object", "additionalProperties": False, "required": ["verdict", "evidence"],
-             "properties": {"verdict": TypeAdapter(Verdict).json_schema(),
+             "properties": {"verdict": TypeAdapter(V063_VERDICT).json_schema(),
                             "evidence": {"type": "array", "minItems": 1, "maxItems": 3, "items": EVIDENCE}}}
 CANDIDATES = {"type": "array", "maxItems": 1, "items": CANDIDATE}
 SYSTEM = (

@@ -1,6 +1,11 @@
 # Changelog
 
-## v0.6.3 — Candidate
+## v0.6.4 — Candidate
+
+- Add pinned synthetic trial packets, native proposal traces, polarity-aware verdicts, and an independent artifact check for verified-work candidates.
+- Run matched native Codex trials through ChatGPT sign-in and document the Temporary Chat privacy restriction on the Web trial.
+
+## v0.6.3 — Experimental semantic extraction
 
 - Add operator-pinned, synthetic-only semantic nominations, exact source and role validation, and review-only staging through the existing queue.
 - Compare the frozen deterministic baseline, installed local model, hybrid guard, and a one-call host-shaped local control. Prepare bilingual annotation packets and approval controls.

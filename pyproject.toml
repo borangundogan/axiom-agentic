@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "axiom-memory"
-version = "0.6.3"
+version = "0.6.4"
 description = "Local-first shared memory for AI-assisted work"
 readme = "README.md"
 requires-python = ">=3.12"

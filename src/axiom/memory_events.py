@@ -14,7 +14,8 @@ from .models import Content, Digest, Lifecycle, MemoryType, Model, Slug, SourceR
 
 
 Origin = Literal["codex-prompt", "codex-stop", "owner-selection", "local-application", "semantic-experiment"]
-Verdict = Literal["decision", "preference", "suggestion", "completed_work", "finding", "reference", "handoff", "hypothetical"]
+Verdict = Literal["decision", "approved_decision", "preference", "suggestion", "refusal", "revocation", "example_authorization",
+                  "completed_work", "claimed_work", "verified_work", "finding", "reference", "handoff", "hypothetical"]
 Scope = Literal["synthetic", "real"]
 Category = Literal["decision", "finding", "procedure", "reference", "handoff", "personal", "unknown", "irrelevant"]
 Action = Literal["local-save", "review", "ignore"]
@@ -49,7 +50,7 @@ class StopSource(Model):
 
 class SemanticSpan(Model):
     message_id: Slug
-    role: Literal["user", "assistant"]
+    role: Literal["user", "assistant", "artifact"]
     quote: str = Field(min_length=1, max_length=2_000)
     start: int = Field(ge=0, le=6_144)
     end: int = Field(ge=1, le=6_144)
@@ -94,7 +95,7 @@ class Event(Model):
             raise ValueError("invalid Stop source offsets or workspace")
         if (self.origin == "semantic-experiment") != (self.semantic is not None):
             raise ValueError("semantic intake requires bounded evidence")
-        if self.semantic and (self.scope != "synthetic" or self.semantic.verdict == "hypothetical"):
+        if self.semantic and (self.scope != "synthetic" or self.semantic.verdict in {"hypothetical", "example_authorization"}):
             raise ValueError("semantic experiments require synthetic durable evidence")
         return self
 

@@ -1,6 +1,6 @@
 # AXIOM codebase guide
 
-This walkthrough describes the v0.6.3 candidate. The CLI handles managed and legacy context and digest-bound review. The MCP entry point uses the same engine for explicitly approved context. The separate `axiom-semantic-experiment` launcher accepts exact evidence nominations for pinned synthetic source windows. `axiom-events` provides the existing intake, review, and retention workflow. [Semantic experiment](SEMANTIC_EXTRACTION_EVALUATION.md)
+This walkthrough describes the v0.6.4 candidate. The CLI handles managed and legacy context and digest-bound review. The MCP entry point uses the same engine for explicitly approved context. The separate `axiom-semantic-experiment` launcher accepts exact evidence nominations for pinned synthetic windows or native trial packets. `axiom-events` provides the existing intake, review, and retention workflow. [Native host evaluation](NATIVE_HOST_EVALUATION.md)
 
 ## Repository tree
 
@@ -28,6 +28,7 @@ This walkthrough describes the v0.6.3 candidate. The CLI handles managed and leg
 │   ├── memory_extraction_holdout.json
 │   ├── memory_extraction_run.py
 │   ├── memory_pilot_run.py
+│   ├── native_host_pilot.py
 │   ├── phase15.json
 │   ├── phase15.py
 │   ├── reliable_holdout.json
@@ -63,6 +64,7 @@ This walkthrough describes the v0.6.3 candidate. The CLI handles managed and leg
 │   ├── MEMORY_MANAGER_PILOT.md
 │   ├── MEMORY_PILOT_REVIEW.md
 │   ├── MEMORY_SCHEMA.md
+│   ├── NATIVE_HOST_EVALUATION.md
 │   ├── OBSIDIAN_INTEGRATION.md
 │   ├── PHASE_1_5_VALIDATION.md
 │   ├── PILOT_PROTOCOL.md
@@ -122,12 +124,12 @@ The tree includes this documentation update. The virtual environment, Git intern
 
 | Scope | Python files | Physical lines | Function definitions | Classes |
 | --- | ---: | ---: | ---: | ---: |
-| Package in `src/axiom` | 23 | 3,955 | 187 | 64 |
-| Tests and fixtures | 12 | 1,784 | 113 | 3 |
-| Benchmark scripts | 17 | 2,582 | 89 | 3 |
-| Total | 52 | 8,321 | 389 | 70 |
+| Package in `src/axiom` | 23 | 4,066 | 190 | 69 |
+| Tests and fixtures | 12 | 1,847 | 116 | 3 |
+| Benchmark scripts | 18 | 2,798 | 95 | 3 |
+| Total | 53 | 8,711 | 401 | 75 |
 
-There are 23 package modules including the initializer, eleven test modules, one shared fixture module, and 73 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`. The semantic experiment adds no package dependency.
+There are 23 package modules including the initializer, eleven test modules, one shared fixture module, and 75 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`. Native evaluation adds no package dependency.
 
 ## What to open in Visual Studio Code
 
@@ -154,8 +156,8 @@ There are 23 package modules including the initializer, eleven test modules, one
 | [memory_manager.py](../src/axiom/memory_manager.py#L34) | Persists event, plan, and receipt journals and resumes interrupted processing with stable canonical record IDs. |
 | [memory_retention.py](../src/axiom/memory_retention.py#L40) | Lists expired ignored envelopes and replaces approved, unreferenced inputs with durable tombstones. |
 | [memory_review.py](../src/axiom/memory_review.py#L20) | Groups pending drafts and compares the current record with its event, relationships and canonical history. |
-| [semantic_experiment.py](../src/axiom/semantic_experiment.py) | Defines bounded synthetic windows and nominations, resolves exact quotes and roles, and stages review-only events. |
-| [semantic_host.py](../src/axiom/semantic_host.py) | Loads the operator's pinned window and routes stdio proposals or one offline ballot through the same validator. |
+| [semantic_experiment.py](../src/axiom/semantic_experiment.py) | Defines bounded windows, verifies exact spans and independent synthetic artifact provenance, and stages review-only events. |
+| [semantic_host.py](../src/axiom/semantic_host.py) | Loads an operator-pinned window or named trial packet, routes the proposal through the same validator, and records scoped native call traces. |
 | [__init__.py](../src/axiom/__init__.py) | Marks the Python package. |
 | [tests/](../tests) | Verifies persistence, review, retrieval, and the installed CLI. [test_mcp.py](../tests/test_mcp.py#L32) launches a real stdio server with the SDK client. |
 | [benchmarks/](../benchmarks) | Contains reproducible synthetic inputs, evaluation scripts, and a sample session packet. [web_pilot.py](../benchmarks/web_pilot.py) prepares a disposable read-only profile and measures real local MCP calls without a model. |

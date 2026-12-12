@@ -1,6 +1,14 @@
 # AXIOM handoff
 
-## v0.6.3 semantic extraction candidate
+## v0.6.4 native host extraction candidate
+
+v0.6.3 is published at `3ea5d75` as an experimental milestone. Eleven original files were archived and hash-verified outside Git, including the still-unscored 180-window packet. v0.6.4 is on `codex/v0.6.4-native-host-extraction`.
+
+Twelve real GPT-6.1 Sol Codex tasks used ChatGPT sign-in. The explicit arm delivered four of four nomination calls and matched three classifications. Ordinary tasks made zero calls. The Web tunnel reached readiness and the separate private plugin connected with owner approval. Temporary Chat's private-memory and plugin controls could not be separated under the approved scope, so no Web prompt was sent. The pilot plugin was disconnected and the temporary tunnel stopped. All retained AXIOM candidates remain unverified drafts. [Native host evidence and reproduction](NATIVE_HOST_EVALUATION.md)
+
+The local regression suite passed all 75 tests. The Phase 1 benchmark output matched the v0.6.3 baseline byte for byte. The ignored pilot evidence directory has 35 hash-verified files, including original Codex turn events, AXIOM proposal traces, Markdown drafts, and the Web observation.
+
+## v0.6.3 semantic extraction
 
 The v0.6.2 tag is published at `1d4a414`. The v0.6.3 candidate has an operator-pinned synthetic-only semantic proposal service and a four-arm development comparison. The stdio test discovered only `nominate_memory`, created an unverified draft, reproduced the same receipt on replay and refused an out-of-window evidence ID.
 
