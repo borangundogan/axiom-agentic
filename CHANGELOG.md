@@ -1,6 +1,11 @@
 # Changelog
 
-## v0.6.2 — Candidate
+## v0.6.3 — Candidate
+
+- Add operator-pinned, synthetic-only semantic nominations, exact source and role validation, and review-only staging through the existing queue.
+- Compare the frozen deterministic baseline, installed local model, hybrid guard, and a one-call host-shaped local control. Prepare bilingual annotation packets and approval controls.
+
+## v0.6.2 — Automatic memory extraction
 
 - Add opt-in project-local Stop extraction from exact assistant passages, with review-only policy and source provenance.
 - Group local draft review, compare source and record history, and preflight exact batch approval or rejection against Markdown revisions.

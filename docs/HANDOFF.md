@@ -1,6 +1,12 @@
 # AXIOM handoff
 
-## v0.6.2 automatic extraction candidate
+## v0.6.3 semantic extraction candidate
+
+The v0.6.2 tag is published at `1d4a414`. The v0.6.3 candidate has an operator-pinned synthetic-only semantic proposal service and a four-arm development comparison. The stdio test discovered only `nominate_memory`, created an unverified draft, reproduced the same receipt on replay and refused an out-of-window evidence ID.
+
+Local Qwen recovered 8 of 42 ground-truth propositions on 60 development dialogues. The hybrid role guard retained all eight and reduced review candidates from 27 to 19. The one-call Qwen host-shaped control recovered zero and added about 210 evaluated prompt tokens and nine generated tokens per case. On 100 authority controls it produced two false decisions on hypothetical approval, while local and hybrid made three strict decision flags on actual revocations. These results fail the proposed quality gates and expose the need to label approval polarity separately. The 180-window packet has no independent bilingual labels yet and remains unscored. Human review time and first-party host-agent quality also await a separate trial. [Runbook and results](SEMANTIC_EXTRACTION_EVALUATION.md)
+
+## v0.6.2 automatic extraction
 
 The approved v0.6.1 commit `a9acf3c` is published under the annotated `v0.6.1` tag. The original 32 pilot evidence files were verified and archived outside Git. v0.6.2 development is on `codex/v0.6.2-automatic-memory-extraction`.
 

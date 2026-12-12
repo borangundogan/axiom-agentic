@@ -29,6 +29,8 @@ def pending(manager, project):
             key = f"related:{target}"
         elif event and event.stop:
             key = f"turn:{event.stop.session_id}/{event.stop.turn_id}"
+        elif event and event.semantic:
+            key = f"window:{event.semantic.window_id}"
         else:
             key = f"topic:{topic(memory.title)}"
         groups.setdefault(key, []).append({"id": str(memory.id), "title": memory.title, "revision": memory.revision,

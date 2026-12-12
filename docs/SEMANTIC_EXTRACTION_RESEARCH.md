@@ -1,5 +1,7 @@
 # v0.6.3 semantic memory extraction research
 
+The [implementation evaluation](SEMANTIC_EXTRACTION_EVALUATION.md) reports the subsequent synthetic trials and held-out labeling status. This document records the approved research design.
+
 ## Recommendation
 
 Test a local semantic extractor behind the existing AXIOM review queue before planning v0.7.0. Give it a bounded, role-labeled exchange. Let it suggest *what might be worth remembering* and quote the evidence it used. Keep scope, source validation, deduplication, lifecycle, owner approval, and hosted disclosure in the deterministic Memory Manager. The existing deterministic selector is the baseline. Its cue rules should never veto a semantic candidate or decide whether a turn is important enough to inspect.

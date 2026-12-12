@@ -1,0 +1,104 @@
+"""Synthetic-only semantic nominations validated against operator-selected turns."""
+
+from hashlib import sha256
+from typing import Literal
+from uuid import UUID, uuid5
+
+from pydantic import AwareDatetime, Field, model_validator
+
+from .memory_events import Event, SemanticSource, SemanticSpan, Verdict
+from .models import Model, Slug
+from .storage import AxiomError
+
+
+MAX_SOURCE_BYTES = 6_144
+CATEGORIES = {"decision": "decision", "preference": "personal", "suggestion": "handoff",
+              "completed_work": "procedure", "finding": "finding", "reference": "reference", "handoff": "handoff"}
+
+
+class Message(Model):
+    id: Slug
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=6_144)
+    source_at: AwareDatetime | None = None
+
+
+class SourceWindow(Model):
+    project: Slug
+    id: UUID
+    scope: Literal["synthetic"]
+    messages: tuple[Message, ...] = Field(min_length=2, max_length=4)
+
+    @model_validator(mode="after")
+    def bounded_turn(self):
+        if sum(len(msg.text.encode()) for msg in self.messages) > MAX_SOURCE_BYTES:
+            raise ValueError("source byte budget exceeded")
+        if len({msg.id for msg in self.messages}) != len(self.messages):
+            raise ValueError("duplicate message ID")
+        if tuple(msg.role for msg in self.messages[-2:]) != ("user", "assistant"):
+            raise ValueError("require a final user-assistant pair")
+        if any(a.role == b.role for a, b in zip(self.messages, self.messages[1:])):
+            raise ValueError("require ordered, alternating roles")
+        if any(any(ord(char) < 32 and char not in "\n\t" for char in msg.text) for msg in self.messages):
+            raise ValueError("unsafe control character in source")
+        return self
+
+
+class Quote(Model):
+    message_id: Slug
+    quote: str = Field(min_length=1, max_length=2_000)
+
+
+class Nomination(Model):
+    verdict: Verdict
+    evidence: tuple[Quote, ...] = Field(min_length=1, max_length=4)
+
+
+class Ballot(Model):
+    candidates: tuple[Nomination, ...] = Field(max_length=3)
+
+
+def ground(window: SourceWindow, nomination: Nomination, arm: Literal["local", "hybrid", "host"],
+           *, enforce_role: bool = True) -> SemanticSource:
+    """Resolve literal quotes and structural authority. Meaning still needs review."""
+    by_id = {message.id: message for message in window.messages}
+    resolved = []
+    for ref in nomination.evidence:
+        message = by_id.get(ref.message_id)
+        start = message.text.find(ref.quote) if message and ref.quote.strip() else -1
+        if start < 0 or message.text.find(ref.quote, start + 1) >= 0:
+            raise AxiomError("evidence quote is absent or ambiguous in its source message")
+        resolved.append(SemanticSpan(message_id=message.id, role=message.role, quote=ref.quote, start=start,
+                                     end=start + len(ref.quote), message_sha256=sha256(message.text.encode()).hexdigest(),
+                                     source_at=message.source_at))
+    spans = tuple(sorted(set(resolved), key=lambda span: (tuple(by_id).index(span.message_id), span.start, span.end)))
+    needed = {"decision": window.messages[-2].id, "preference": window.messages[-2].id,
+              "completed_work": window.messages[-1].id, "finding": window.messages[-1].id}.get(nomination.verdict)
+    if enforce_role and needed and needed not in {span.message_id for span in spans}:
+        raise AxiomError("candidate lacks evidence from the required role and turn")
+    return SemanticSource(project=window.project, window_id=window.id,
+                          window_sha256=sha256(window.model_dump_json().encode()).hexdigest(),
+                          arm=arm, verdict=nomination.verdict, evidence=spans)
+
+
+def stage(manager, route: str, window: SourceWindow, ballot: Ballot, arm: Literal["local", "hybrid", "host"]):
+    """Validate the operator grant before routing synthetic proposals to existing draft review."""
+    profile = manager._policy().routes.get(route)
+    if (profile is None or profile.project != window.project or not profile.enabled
+            or profile.scope != "synthetic" or "semantic-experiment" not in profile.origins):
+        raise AxiomError("semantic experiment is outside the operator's synthetic scope")
+    grounded = [ground(window, candidate, arm) for candidate in ballot.candidates]
+    receipts = []
+    for source in grounded:
+        if source.verdict == "hypothetical":
+            continue
+        category = CATEGORIES[source.verdict]
+        body = "\n\n".join(f"{span.role}\n{span.quote}" for span in source.evidence)
+        fingerprint = sha256(source.model_dump_json().encode()).hexdigest()
+        heading = " ".join(source.evidence[0].quote.split())
+        event = Event(id=uuid5(window.id, fingerprint), route=route, scope="synthetic", origin="semantic-experiment",
+                      locator=f"semantic:{window.id}:{fingerprint}", title=f"{category.capitalize()}: {heading}"[:160],
+                      content=body, semantic=source)
+        manager.enqueue(event)
+        receipts.extend(manager.process(event_id=event.id))
+    return receipts

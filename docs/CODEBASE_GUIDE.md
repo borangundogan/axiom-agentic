@@ -1,6 +1,6 @@
 # AXIOM codebase guide
 
-This walkthrough describes the v0.6.2 candidate. The CLI handles local managed and legacy context and digest-bound review of selected imports. The MCP entry point uses the same engine for explicitly approved managed context. Both retain the optional local dense and contextual chunk retrieval routes. The `axiom-events` entry point handles opt-in local event intake, automatic excerpt proposals, grouped review, and retention. [Extraction and review workflow](AUTOMATIC_MEMORY_EXTRACTION.md)
+This walkthrough describes the v0.6.3 candidate. The CLI handles managed and legacy context and digest-bound review. The MCP entry point uses the same engine for explicitly approved context. The separate `axiom-semantic-experiment` launcher accepts exact evidence nominations for pinned synthetic source windows. `axiom-events` provides the existing intake, review, and retention workflow. [Semantic experiment](SEMANTIC_EXTRACTION_EVALUATION.md)
 
 ## Repository tree
 
@@ -35,6 +35,8 @@ This walkthrough describes the v0.6.2 candidate. The CLI handles local managed a
 │   ├── reranking_prose.json
 │   ├── reranking_run.py
 │   ├── run.py
+│   ├── semantic_cases.py
+│   ├── semantic_experiment_run.py
 │   ├── session.example.json
 │   └── web_pilot.py
 ├── docs/
@@ -69,7 +71,9 @@ This walkthrough describes the v0.6.2 candidate. The CLI handles local managed a
 │   ├── RERANKING_EVALUATION.md
 │   ├── RETRIEVAL_RESEARCH.md
 │   ├── ROADMAP.md
-│   └── SECURITY.md
+│   ├── SECURITY.md
+│   ├── SEMANTIC_EXTRACTION_EVALUATION.md
+│   └── SEMANTIC_EXTRACTION_RESEARCH.md
 ├── pyproject.toml
 ├── src/
 │   └── axiom/
@@ -93,6 +97,8 @@ This walkthrough describes the v0.6.2 candidate. The CLI handles local managed a
 │       ├── relevance.py
 │       ├── retrieval.py
 │       ├── semantic.py
+│       ├── semantic_experiment.py
+│       ├── semantic_host.py
 │       └── storage.py
 ├── tests/
 │   ├── conftest.py
@@ -105,7 +111,8 @@ This walkthrough describes the v0.6.2 candidate. The CLI handles local managed a
 │   ├── test_memory_extraction.py
 │   ├── test_memory_manager.py
 │   ├── test_reliable_context.py
-│   └── test_semantic.py
+│   ├── test_semantic.py
+│   └── test_semantic_experiment.py
 └── uv.lock
 ```
 
@@ -115,12 +122,12 @@ The tree includes this documentation update. The virtual environment, Git intern
 
 | Scope | Python files | Physical lines | Function definitions | Classes |
 | --- | ---: | ---: | ---: | ---: |
-| Package in `src/axiom` | 21 | 3,742 | 180 | 55 |
-| Tests and fixtures | 11 | 1,672 | 107 | 3 |
-| Benchmark scripts | 15 | 2,280 | 78 | 3 |
-| Total | 47 | 7,694 | 365 | 61 |
+| Package in `src/axiom` | 23 | 3,955 | 187 | 64 |
+| Tests and fixtures | 12 | 1,784 | 113 | 3 |
+| Benchmark scripts | 17 | 2,582 | 89 | 3 |
+| Total | 52 | 8,321 | 389 | 70 |
 
-There are 21 production modules including the package initializer, ten test modules, one shared fixture module, and 69 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`. No dependency was added for extraction, review or retention.
+There are 23 package modules including the initializer, eleven test modules, one shared fixture module, and 73 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`. The semantic experiment adds no package dependency.
 
 ## What to open in Visual Studio Code
 
@@ -147,6 +154,8 @@ There are 21 production modules including the package initializer, ten test modu
 | [memory_manager.py](../src/axiom/memory_manager.py#L34) | Persists event, plan, and receipt journals and resumes interrupted processing with stable canonical record IDs. |
 | [memory_retention.py](../src/axiom/memory_retention.py#L40) | Lists expired ignored envelopes and replaces approved, unreferenced inputs with durable tombstones. |
 | [memory_review.py](../src/axiom/memory_review.py#L20) | Groups pending drafts and compares the current record with its event, relationships and canonical history. |
+| [semantic_experiment.py](../src/axiom/semantic_experiment.py) | Defines bounded synthetic windows and nominations, resolves exact quotes and roles, and stages review-only events. |
+| [semantic_host.py](../src/axiom/semantic_host.py) | Loads the operator's pinned window and routes stdio proposals or one offline ballot through the same validator. |
 | [__init__.py](../src/axiom/__init__.py) | Marks the Python package. |
 | [tests/](../tests) | Verifies persistence, review, retrieval, and the installed CLI. [test_mcp.py](../tests/test_mcp.py#L32) launches a real stdio server with the SDK client. |
 | [benchmarks/](../benchmarks) | Contains reproducible synthetic inputs, evaluation scripts, and a sample session packet. [web_pilot.py](../benchmarks/web_pilot.py) prepares a disposable read-only profile and measures real local MCP calls without a model. |

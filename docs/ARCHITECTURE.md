@@ -40,6 +40,10 @@ flowchart LR
 
 The worker's private journal lives beside derived state, while durable memory stays in Markdown. Both automation and manual review use the existing session and revision engine. Ignored unlinked events can lose their raw content under an explicit retention policy and an owner-reviewed inventory. The unique event identity remains durable. [Automatic extraction and review](AUTOMATIC_MEMORY_EXTRACTION.md) · [Memory Manager design](MEMORY_MANAGER_DESIGN.md)
 
+### Synthetic semantic nominations
+
+An operator-pinned source window binds one synthetic exchange, its message roles and its file hash. The experimental host stdio service accepts only nominations. The same validator resolves exact quotes, offsets and runtime roles for offline ballots. It sends supported candidates through the existing event journal and grouped draft review. Conversational consent is a proposed type derived from the source, and factual verification is unverified until owner review. Hosted disclosure remains a separate policy. No runtime hook loads the experimental service. [Semantic experiment and measurements](SEMANTIC_EXTRACTION_EVALUATION.md)
+
 The implementation repo, private configuration, external search state, and Obsidian knowledge are distinct stores. `AXIOM/Start Here.md` provides the link into the owner's navigation. The default managed-memory search scans only its owned namespace under the selected vault. Project identifiers are validated and choose physical subdirectories and per-project indexes. Domains and tags describe material within a project. See the [integration proposal](OBSIDIAN_INTEGRATION.md).
 
 ```text

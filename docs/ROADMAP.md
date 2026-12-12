@@ -11,7 +11,7 @@
 
 Adaptive RAG, Agentic RAG, Temporal RAG, GraphRAG and HippoRAG-inspired associative memory remain research proposals. Each needs a demonstrated gap, a held-out evaluation and a scoped permission design before implementation. [Research directions](RETRIEVAL_RESEARCH.md)
 
-v0.5.2 shipped contextual chunks, parent-aware fusion and structured clause checks and kept GTE benchmark-only. v0.6.0 shipped project-scoped event intake. v0.6.1 completed an owner-controlled reference transfer. The v0.6.2 candidate adds opt-in Stop extraction, grouped exact-digest review, and replay-safe ignored event retention. The next step is a separately approved review-only trial on one real project, with independent labels and observation of reviewer effort. Keep automatic activation and hosted disclosure independently gated. [Reranking decision](RERANKING_EVALUATION.md) · [Extraction and review](AUTOMATIC_MEMORY_EXTRACTION.md)
+v0.5.2 shipped contextual chunks, parent-aware fusion and structured clause checks and kept GTE benchmark-only. v0.6.0 shipped project-scoped event intake. v0.6.1 completed an owner-controlled reference transfer. v0.6.2 added opt-in Stop extraction, grouped exact-digest review, and replay-safe ignored event retention. The v0.6.3 candidate tests local and host-shaped semantic proposals in synthetic projects. Next, independently label and seal the bilingual holdout, strengthen actual decision recall, and measure first-party host proposals and human review time in separately authorized trials. Keep the existing authority gates and defer live capture until the evidence supports it. [Reranking decision](RERANKING_EVALUATION.md) · [Semantic experiment](SEMANTIC_EXTRACTION_EVALUATION.md)
 
 ## Proposed global Codex integration
 

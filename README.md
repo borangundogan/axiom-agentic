@@ -62,3 +62,5 @@ Install the optional MCP dependencies with `uv sync --locked --extra mcp`. The [
 ## Local Memory Manager
 
 `axiom-events` applies a project policy to local events and records the outcome. Opt-in Codex hooks support marked prompts and review-only extraction after ordinary tasks. The local CLI groups proposals for exact-revision review and previews retention for ignored events. Sample policies ship disabled. [Extraction and review](docs/AUTOMATIC_MEMORY_EXTRACTION.md) · [Initial pilot](docs/MEMORY_MANAGER_PILOT.md)
+
+The experimental `axiom-semantic-experiment` launcher accepts exact evidence nominations for an operator-pinned synthetic conversation window. The nomination tool stages unverified drafts under the existing owner review workflow. [Semantic experiment](docs/SEMANTIC_EXTRACTION_EVALUATION.md)

@@ -13,7 +13,8 @@ from pydantic import AwareDatetime, Field, model_validator
 from .models import Content, Digest, Lifecycle, MemoryType, Model, Slug, SourceReference, Title
 
 
-Origin = Literal["codex-prompt", "codex-stop", "owner-selection", "local-application"]
+Origin = Literal["codex-prompt", "codex-stop", "owner-selection", "local-application", "semantic-experiment"]
+Verdict = Literal["decision", "preference", "suggestion", "completed_work", "finding", "reference", "handoff", "hypothetical"]
 Scope = Literal["synthetic", "real"]
 Category = Literal["decision", "finding", "procedure", "reference", "handoff", "personal", "unknown", "irrelevant"]
 Action = Literal["local-save", "review", "ignore"]
@@ -46,6 +47,31 @@ class StopSource(Model):
     message_sha256: Digest
 
 
+class SemanticSpan(Model):
+    message_id: Slug
+    role: Literal["user", "assistant"]
+    quote: str = Field(min_length=1, max_length=2_000)
+    start: int = Field(ge=0, le=6_144)
+    end: int = Field(ge=1, le=6_144)
+    message_sha256: Digest
+    source_at: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def exact_length(self):
+        if self.end - self.start != len(self.quote):
+            raise ValueError("evidence range does not match quote length")
+        return self
+
+
+class SemanticSource(Model):
+    project: Slug
+    window_id: UUID
+    window_sha256: Digest
+    arm: Literal["local", "hybrid", "host"]
+    verdict: Verdict
+    evidence: tuple[SemanticSpan, ...] = Field(min_length=1, max_length=4)
+
+
 class Event(Model):
     schema_version: Literal[1] = 1
     id: UUID
@@ -58,6 +84,7 @@ class Event(Model):
     title: Title
     content: Annotated[Content, Field(max_length=8_000)]
     stop: StopSource | None = None
+    semantic: SemanticSource | None = None
 
     @model_validator(mode="after")
     def stop_provenance(self):
@@ -65,11 +92,15 @@ class Event(Model):
             raise ValueError("Stop capture requires source provenance")
         if self.stop and (not self.stop.workspace.is_absolute() or self.stop.end - self.stop.start != len(self.content)):
             raise ValueError("invalid Stop source offsets or workspace")
+        if (self.origin == "semantic-experiment") != (self.semantic is not None):
+            raise ValueError("semantic intake requires bounded evidence")
+        if self.semantic and (self.scope != "synthetic" or self.semantic.verdict == "hypothetical"):
+            raise ValueError("semantic experiments require synthetic durable evidence")
         return self
 
     def fingerprint_bytes(self) -> bytes:
         # Previously queued events did not serialize a Stop field.
-        return self.model_dump_json(exclude={"stop"} if self.stop is None else None).encode()
+        return self.model_dump_json(exclude={name for name in ("stop", "semantic") if getattr(self, name) is None}).encode()
 
 
 class Profile(Model):
@@ -108,6 +139,7 @@ class Policy(Model):
         profile = self.routes.get(event.route)
         if (profile and profile.enabled and profile.scope == event.scope and event.origin in profile.origins
                 and (event.stop is None or event.stop.workspace == profile.stop_workspace)
+                and (event.semantic is None or event.semantic.project == profile.project)
                 and (event.scope == "synthetic" or self.real_data_enabled)):
             return profile
         return None
@@ -188,7 +220,7 @@ def classify(event, profile, records, source_times, current: datetime, score_dup
     terms = _terms(event.title + " " + event.content)
     nearby = []
     lexical_candidates = (row for row in records if row.lifecycle == Lifecycle.ACTIVE
-                          or (event.origin == "codex-stop" and row.lifecycle == Lifecycle.DRAFT))
+                          or (event.origin in {"codex-stop", "semantic-experiment"} and row.lifecycle == Lifecycle.DRAFT))
     for row in lexical_candidates:
         anchors = _terms(row.title) & _terms(event.title) - {"procedure", "reference", "decision", "finding"}
         if not anchors:
@@ -206,7 +238,7 @@ def classify(event, profile, records, source_times, current: datetime, score_dup
         if best >= .90:
             return Decision(action="review", category=category, important=True, reason="semantic-overlap",
                             related=(candidate.id,), model_calls=calls, model_tokens=tokens)
-    automatic = (event.origin != "codex-stop" and category in profile.automatic and bool(profile.daily_auto_limit)
+    automatic = (event.origin not in {"codex-stop", "semantic-experiment"} and category in profile.automatic and bool(profile.daily_auto_limit)
                  and (not profile.automatic_topics or topic(event.title) in {topic(value) for value in profile.automatic_topics}))
     return Decision(action="local-save" if automatic else "review", category=category, important=category != "unknown",
                     reason="low-risk-policy" if automatic else "uncertain" if category == "unknown" else "confirmation",

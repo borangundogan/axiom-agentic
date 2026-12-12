@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "axiom-memory"
-version = "0.6.2"
+version = "0.6.3"
 description = "Local-first shared memory for AI-assisted work"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -19,6 +19,7 @@ axiom = "axiom.cli:main"
 axiom-mcp = "axiom.mcp_server:main"
 axiom-mcp-review = "axiom.mcp_owner:main"
 axiom-events = "axiom.memory_intake:main"
+axiom-semantic-experiment = "axiom.semantic_host:main"
 
 [dependency-groups]
 dev = ["pytest>=8.3,<10"]
