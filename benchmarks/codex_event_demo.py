@@ -23,6 +23,7 @@ from axiom.storage import initialize
 
 class FixtureModel(BaseHTTPRequestHandler):
     requests = 0
+    response_text = "Synthetic fixture complete."
 
     def log_message(self, *_):
         return
@@ -33,7 +34,7 @@ class FixtureModel(BaseHTTPRequestHandler):
             return
         self.rfile.read(int(self.headers["Content-Length"]))
         type(self).requests += 1
-        part = {"type": "output_text", "text": "Synthetic fixture complete.", "annotations": []}
+        part = {"type": "output_text", "text": type(self).response_text, "annotations": []}
         item = {"type": "message", "id": "msg_fixture", "role": "assistant", "status": "completed", "content": [part]}
         result = {"id": "resp_fixture", "object": "response", "model": "axiom-fixture", "created_at": 0,
                   "status": "completed", "output": [item],
@@ -54,7 +55,7 @@ class FixtureModel(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def demo(root, *, probe_stop=False):
+def demo(root, *, probe_stop=False, automatic=False):
     # Refuse the isolated trust override if any unrelated user or system hooks are present.
     user = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").resolve()
     system = Path("/etc/codex")
@@ -81,13 +82,14 @@ def demo(root, *, probe_stop=False):
     config = root / "settings.json"
     settings = initialize(vault, config, default_project=project)
     policy_path = root / "policy.json"
-    policy_path.write_text(Policy(vault_id=settings.vault_id, routes={
-        "axiom": Profile(project=project, domain="architecture", enabled=True,
-                         origins=("codex-prompt",), automatic=("reference",)),
-    }).model_dump_json())
+    profile = Profile(project=project, domain="architecture", enabled=True,
+                      origins=("codex-stop",) if automatic else ("codex-prompt",),
+                      stop_workspace=workspace if automatic else None, automatic=("reference",))
+    policy_path.write_text(Policy(vault_id=settings.vault_id, routes={"axiom": profile}).model_dump_json())
     prefix = [sys.executable, "-m", "axiom.memory_intake", "--config", str(config), "--policy", str(policy_path)]
     with (hook_dir / "hooks.json").open("w") as out:
-        subprocess.run(prefix + ["hook-config", "--route", "axiom", "--cwd", str(workspace)], stdout=out, check=True)
+        subprocess.run(prefix + ["hook-config", "--route", "axiom", "--cwd", str(workspace),
+                                 "--event", "stop" if automatic else "prompt"], stdout=out, check=True)
     stop_log = root / "stop-probe.jsonl"
     if probe_stop:
         # Retain signal presence only. The probe never queues assistant text or opens transcripts.
@@ -117,6 +119,8 @@ with open(sys.argv[1], "a", encoding="utf-8") as out:
         }]}]
         hooks_path.write_text(json.dumps(hooks))
     version = subprocess.check_output(["codex", "--version"], text=True).strip()
+    FixtureModel.requests = 0
+    FixtureModel.response_text = "Synthetic fixture complete."
     with ThreadingHTTPServer(("127.0.0.1", 0), FixtureModel) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -135,11 +139,19 @@ with open(sys.argv[1], "a", encoding="utf-8") as out:
                 if not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
                     raise RuntimeError("MCP name cannot be safely disabled by the test invocation")
                 command.extend(("-c", f"mcp_servers.{name}.enabled=false"))
-            for name, prompt in (
+            prompts = (
                 ("unmarked", "A regular synthetic prompt, outside AXIOM intake."),
                 ("codex", "AXIOM SAVE Reference: Native Codex synthetic capture\n"
                           "The fictional Atlas rehearsal uses the GREEN-72 test fixture."),
-            ):
+            )
+            if automatic:
+                prompts = (("unmarked", "Acknowledge this synthetic example."),
+                           ("codex", "Finish the fictional rollback fixture and report the decision and checks."))
+            for name, prompt in prompts:
+                if automatic:
+                    FixtureModel.response_text = ("Thanks, ready when you are." if name == "unmarked" else
+                        "We decided to use MAPLE-42 for the synthetic rollback drill.\n\n"
+                        "Implemented the fixture-only replay check. The test suite passed with 4 tests passed.")
                 with (root / f"{name}.jsonl").open("w") as stdout, (root / f"{name}-stderr.log").open("w") as stderr:
                     subprocess.run([*command, prompt], stdout=stdout, stderr=stderr, check=True, timeout=90)
                 if name == "unmarked":
@@ -150,6 +162,24 @@ with open(sys.argv[1], "a", encoding="utf-8") as out:
     engine = MemoryEngine(settings)
     manager = MemoryManager(engine, policy_path)
     status = manager.status()
+    if automatic:
+        drafts = engine.review_queue(project)
+        assert not status["pending"] and len(status["receipts"]) == len(drafts) == 2
+        assert not engine.export_memories(project)
+        capture = []
+        for key in status["receipts"]:
+            evidence = manager.inspect(UUID(key))
+            source = evidence["intake"].event
+            receipt = evidence["receipt"]
+            assert source.stop and receipt.decision.action == "review" and receipt.revision == 1
+            assert FixtureModel.response_text[source.stop.start:source.stop.end] == source.content
+            hit, digest = next((hit, digest) for hit, digest in drafts if hit.memory.id == receipt.record_id)
+            capture.append({"event": key, "category": receipt.decision.category, "record": str(vault / hit.path),
+                            "revision": 1, "sha256": digest})
+        result = {"codex": version, "hook": "Stop", "provider": "loopback fixture", "fixture_requests": FixtureModel.requests,
+                  "hosted_calls": 0, "drafts": capture, "active": 0, "marker_used": False}
+        (root / "proof.json").write_text(json.dumps(result, indent=2) + "\n")
+        return result
     assert not status["pending"] and len(status["receipts"]) == 1
     result = manager.inspect(UUID(status["receipts"][0]))
     receipt = result["receipt"]
@@ -171,6 +201,8 @@ with open(sys.argv[1], "a", encoding="utf-8") as out:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    parser.add_argument("--probe-stop", action="store_true", help="measure the documented Stop payload in this fixture")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--probe-stop", action="store_true", help="measure the documented Stop payload in this fixture")
+    modes.add_argument("--automatic", action="store_true", help="verify the opt-in review-only Stop flow")
     args = parser.parse_args()
-    print(json.dumps(demo(args.destination, probe_stop=args.probe_stop), indent=2))
+    print(json.dumps(demo(args.destination, probe_stop=args.probe_stop, automatic=args.automatic), indent=2))

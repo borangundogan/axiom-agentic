@@ -61,4 +61,4 @@ Install the optional MCP dependencies with `uv sync --locked --extra mcp`. The [
 
 ## Local Memory Manager
 
-`axiom-events` accepts selected local events, applies an explicit project policy, and records the outcome. The optional Codex hook captures marked prompts. The sample policies ship disabled, and model inference is optional. [Pilot steps](docs/MEMORY_MANAGER_PILOT.md) · [Evaluation](docs/MEMORY_MANAGER_EVALUATION.md)
+`axiom-events` applies a project policy to local events and records the outcome. Opt-in Codex hooks support marked prompts and review-only extraction after ordinary tasks. The local CLI groups proposals for exact-revision review and previews retention for ignored events. Sample policies ship disabled. [Extraction and review](docs/AUTOMATIC_MEMORY_EXTRACTION.md) · [Initial pilot](docs/MEMORY_MANAGER_PILOT.md)

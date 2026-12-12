@@ -1,6 +1,12 @@
 # Changelog
 
-## v0.6.1 — Candidate
+## v0.6.2 — Candidate
+
+- Add opt-in project-local Stop extraction from exact assistant passages, with review-only policy and source provenance.
+- Group local draft review, compare source and record history, and preflight exact batch approval or rejection against Markdown revisions.
+- Add dry-run retention inventory and replay-safe compaction for expired ignored events. Benchmark context-aware extraction on a frozen synthetic holdout.
+
+## v0.6.1 — Real-world memory pilot
 
 - Complete an owner-approved, review-only pilot with one revision-pinned development reference.
 - Reproduce paraphrase, revision, conflict, staleness and local extraction checks in a disposable vault.

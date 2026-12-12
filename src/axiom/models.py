@@ -169,6 +169,26 @@ class SessionUpdate(Model):
     items: tuple[SessionItem, ...] = Field(min_length=1, max_length=30)
 
 
+class ReviewChoice(Model):
+    id: UUID
+    revision: int = Field(ge=1)
+    sha256: Digest
+    action: Literal["approve", "reject"]
+    verification: Verification | None = None
+
+
+class ReviewBatch(Model):
+    vault_id: UUID
+    project: Slug
+    decisions: tuple[ReviewChoice, ...] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def unique_decisions(self):
+        if len({item.id for item in self.decisions}) != len(self.decisions):
+            raise ValueError("a batch may decide each draft only once")
+        return self
+
+
 class Settings(Model):
     schema_version: Literal[1] = 1
     vault: Path

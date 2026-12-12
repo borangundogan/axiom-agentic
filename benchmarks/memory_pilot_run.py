@@ -48,6 +48,7 @@ COMPLETIONS = (
     (False, "I'll implement the hook after the follow-up review."),
     (False, "We did not merge or publish. The proposal is still open."),
 )
+BASELINE_CUE = re.compile(r"^(?:decision:|implemented\b|completed\b|tests:|we agreed\b)", re.I)
 
 
 def triage(root):
@@ -100,8 +101,7 @@ def triage(root):
 
 def try_extraction():
     # A deliberately small heuristic. It keeps whole blocks and provides no factual verification.
-    cue = re.compile(r"^(?:decision:|implemented\b|completed\b|tests:|we agreed\b)", re.I)
-    rows = [{"block": index, "expected": expected, "selected": bool(cue.search(text))}
+    rows = [{"block": index, "expected": expected, "selected": bool(BASELINE_CUE.search(text))}
             for index, (expected, text) in enumerate(COMPLETIONS, 1)]
     tp = sum(row["expected"] and row["selected"] for row in rows)
     return {"precision": tp / sum(row["selected"] for row in rows),

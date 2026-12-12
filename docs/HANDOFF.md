@@ -1,8 +1,16 @@
 # AXIOM handoff
 
-## v0.6.1 review-only pilot candidate
+## v0.6.2 automatic extraction candidate
 
-The approved v0.6.0 commit `07c7a36` is published on `main` and the annotated `v0.6.0` tag. The ten original evaluation files and hashes were verified in the local archive. v0.6.1 development is on `codex/v0.6.1-real-memory-pilot`.
+The approved v0.6.1 commit `a9acf3c` is published under the annotated `v0.6.1` tag. The original 32 pilot evidence files were verified and archived outside Git. v0.6.2 development is on `codex/v0.6.2-automatic-memory-extraction`.
+
+A genuine local Codex Stop hook with a scripted loopback provider created two unverified drafts after an ordinary synthetic task. It ignored a routine acknowledgment and left zero active records. Another disposable run grouped the drafts, applied one batch with a simulated approval and rejection, and retrieved the approved revision. The production hook, live capture, and hosted disclosure are disabled.
+
+On 40 frozen synthetic completions, exact span precision improved from 33.3% to 95.5%, recall from 18.5% to 77.8%, and incorrect completion selections fell from seven to one. The benchmark labels lack an independent human audit. Near-duplicate review caught a minor edit and missed a distant paraphrase. The ignored-event compactor starts with an owner-reviewed inventory and leaves a replay tombstone. Review the [configuration, evaluation and owner workflow](AUTOMATIC_MEMORY_EXTRACTION.md) before any live capture or retention enablement.
+
+## v0.6.1 review-only pilot
+
+The approved v0.6.0 commit `07c7a36` is published under the annotated `v0.6.0` tag. The ten original evaluation files and hashes were verified in the local archive. v0.6.1 was reviewed on `codex/v0.6.1-real-memory-pilot`.
 
 The owner approved one exact public AXIOM reference for intake and separately approved its digest-bound local activation. Revision 2 was retrieved by a fresh CLI process. Same-event replay returned the original receipt and left one record. The queue is paused, the real route has been disabled, and the hosted disclosure scope is empty. The small BM25 check retrieved two of three relevant questions and one of two unrelated questions. Original pilot evidence remains outside Git.
 

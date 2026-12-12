@@ -1,5 +1,11 @@
 # Learning journal
 
+## v0.6.2 — Extracted evidence and durable replay
+
+The context-aware selector reduced irrelevant review candidates from ten to one while recovering sixteen more labeled passages. Review volume rose because many of the added drafts were relevant. Claims of completed work still describe what an assistant said. The review view keeps the exact source passage and current draft visible so the owner can verify the claim independently.
+
+Removing ignored content still has to preserve delivery identity. A receipt says what happened. An envelope hash binds a specific payload to a stable event ID. An atomic tombstone preserves that binding without retaining the original prose. Keep canonical links and history outside that compaction rule. [Extraction and retention](AUTOMATIC_MEMORY_EXTRACTION.md)
+
 ## v0.6.1 — Completion signals and evidence
 
 A turn-completion event establishes that an agent finished a response. It cannot verify the claims in that response. The synthetic Stop probe established which fields are available locally without opening a transcript. Reusing the final message bounds intake, while exact excerpts preserve qualifiers for audit. The same rule can miss durable facts expressed indirectly and surface work that was only planned or hypothesized. Review remains the point where a proposed memory is checked against its source.

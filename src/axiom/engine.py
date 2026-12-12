@@ -15,7 +15,7 @@ import yaml
 from .chunks import ChunkRanker, Span
 from .context import ContextOptions, render_context
 from .models import (
-    MAX_CONTEXT_BUDGET, Budget, Filters, Lifecycle, Memory, MemoryInput, MemoryType, ReindexReport, SessionUpdate, Settings,
+    MAX_CONTEXT_BUDGET, Budget, Filters, Lifecycle, Memory, MemoryInput, MemoryType, ReindexReport, ReviewBatch, SessionUpdate, Settings,
     Slug, TRUSTED, Verification, now,
 )
 from .legacy import Audience, expand_query, legacy_search
@@ -333,34 +333,62 @@ class MemoryEngine:
         with self._lock():
             records, _ = self._scan(project)
             old = self._required(records, record_id)
-            if old.memory.lifecycle != Lifecycle.DRAFT:
-                raise AxiomError("only a draft can be reviewed")
-            if old.memory.revision != expected_revision:
-                raise AxiomError("revision changed, reload the memory before reviewing")
-            if expected_sha256 is not None and sha256(old.raw.encode()).hexdigest() != expected_sha256:
-                raise AxiomError("draft digest changed, reload the memory before reviewing")
-            if activation_guard is not None and (not approve or not activation_guard(tuple(self._effective(records).values()))):
-                raise AxiomError("local activation authorization or project records changed")
-            if not approve and verification:
-                raise AxiomError("verification applies only when approving a draft")
-            reviewed = max(now(), old.memory.updated_at)
-            inherited = old.memory.verification
-            if old.memory.source != "manual" and inherited in TRUSTED:
-                # Drafts edited by earlier versions may carry evidence labels without review.
-                inherited = Verification.UNVERIFIED
-            changes = {
-                "lifecycle": Lifecycle.ACTIVE if approve else Lifecycle.ARCHIVED,
-                "verification": (verification or inherited) if approve else Verification.UNVERIFIED,
-                "reviewed_by": reviewer,
-                "reviewed_at": reviewed,
-                "supersession_committed": bool(approve and old.memory.supersedes),
-            }
-            candidate = Memory.model_validate({
-                **old.memory.model_dump(), **changes, "updated_at": reviewed,
-            })
-            if approve:
-                self._validate_change(candidate, records)
+            changes, _ = self._review_plan(old, records, approve=approve, reviewer=reviewer,
+                                           expected_revision=expected_revision, verification=verification,
+                                           expected_sha256=expected_sha256, activation_guard=activation_guard)
             return self._revise(old, **changes)
+
+    def _review_plan(self, old, records, *, approve, reviewer, expected_revision, verification,
+                     expected_sha256, activation_guard=None):
+        if old.memory.lifecycle != Lifecycle.DRAFT:
+            raise AxiomError("only a draft can be reviewed")
+        if old.memory.revision != expected_revision:
+            raise AxiomError("revision changed, reload the memory before reviewing")
+        if expected_sha256 is not None and sha256(old.raw.encode()).hexdigest() != expected_sha256:
+            raise AxiomError("draft digest changed, reload the memory before reviewing")
+        if activation_guard is not None and (not approve or not activation_guard(tuple(self._effective(records).values()))):
+            raise AxiomError("local activation authorization or project records changed")
+        if not approve and verification:
+            raise AxiomError("verification applies only when approving a draft")
+        reviewed = max(now(), old.memory.updated_at)
+        inherited = old.memory.verification
+        if old.memory.source != "manual" and inherited in TRUSTED:
+            # Drafts edited by earlier versions may carry evidence labels without review.
+            inherited = Verification.UNVERIFIED
+        changes = {
+            "lifecycle": Lifecycle.ACTIVE if approve else Lifecycle.ARCHIVED,
+            "verification": (verification or inherited) if approve else Verification.UNVERIFIED,
+            "reviewed_by": reviewer,
+            "reviewed_at": reviewed,
+            "supersession_committed": bool(approve and old.memory.supersedes),
+        }
+        candidate = Memory.model_validate({**old.memory.model_dump(), **changes, "updated_at": reviewed})
+        if approve:
+            self._validate_change(candidate, records)
+        return changes, candidate
+
+    def review_queue(self, project: str) -> list[tuple[SearchHit, str]]:
+        with self._lock():
+            records, _ = self._scan(project)
+            return [(self._hit(row, row.memory), sha256(row.raw.encode()).hexdigest())
+                    for row in sorted(records.values(), key=lambda row: (row.memory.created_at, row.memory.id))
+                    if row.memory.lifecycle == Lifecycle.DRAFT]
+
+    def review_batch(self, batch: ReviewBatch, *, reviewer: str) -> list[SearchHit]:
+        if batch.vault_id != self.settings.vault_id:
+            raise AxiomError("review batch does not match the selected vault")
+        with self._lock():
+            records, _ = self._scan(batch.project)
+            planned = []
+            for item in batch.decisions:
+                old = self._required(records, item.id)
+                changes, candidate = self._review_plan(
+                    old, records, approve=item.action == "approve", reviewer=reviewer,
+                    expected_revision=item.revision, verification=item.verification, expected_sha256=item.sha256,
+                )
+                records[item.id] = Record(candidate, old.path, old.raw)
+                planned.append((old, changes))
+            return [self._revise(old, **changes) for old, changes in planned]
 
     def list_memories(self, filters: Filters) -> list[SearchHit]:
         return self.search_memory(filters, "")

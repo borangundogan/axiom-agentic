@@ -1,6 +1,6 @@
 # AXIOM codebase guide
 
-This walkthrough describes the v0.6.1 candidate. The CLI handles local managed and legacy context and digest-bound review of selected imports. The MCP entry point uses the same engine for explicitly approved managed context. Both retain the optional local dense and contextual chunk retrieval routes. The `axiom-events` entry point handles opt-in local event intake, policy triage, and crash recovery. The [pilot review](MEMORY_PILOT_REVIEW.md) shows how the existing entry points behaved on a real source.
+This walkthrough describes the v0.6.2 candidate. The CLI handles local managed and legacy context and digest-bound review of selected imports. The MCP entry point uses the same engine for explicitly approved managed context. Both retain the optional local dense and contextual chunk retrieval routes. The `axiom-events` entry point handles opt-in local event intake, automatic excerpt proposals, grouped review, and retention. [Extraction and review workflow](AUTOMATIC_MEMORY_EXTRACTION.md)
 
 ## Repository tree
 
@@ -25,6 +25,8 @@ This walkthrough describes the v0.6.1 candidate. The CLI handles local managed a
 │   ├── legacy_holdout.json
 │   ├── legacy_run.py
 │   ├── memory_manager_run.py
+│   ├── memory_extraction_holdout.json
+│   ├── memory_extraction_run.py
 │   ├── memory_pilot_run.py
 │   ├── phase15.json
 │   ├── phase15.py
@@ -38,6 +40,7 @@ This walkthrough describes the v0.6.1 candidate. The CLI handles local managed a
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── ADVANCED_RETRIEVAL_REVIEW.md
+│   ├── AUTOMATIC_MEMORY_EXTRACTION.md
 │   ├── CHATGPT_BRIDGE.md
 │   ├── CHATGPT_WEB_FEASIBILITY.md
 │   ├── CODEBASE_GUIDE.md
@@ -80,8 +83,11 @@ This walkthrough describes the v0.6.1 candidate. The CLI handles local managed a
 │       ├── mcp_owner.py
 │       ├── mcp_server.py
 │       ├── memory_events.py
+│       ├── memory_extraction.py
 │       ├── memory_intake.py
 │       ├── memory_manager.py
+│       ├── memory_retention.py
+│       ├── memory_review.py
 │       ├── models.py
 │       ├── passages.py
 │       ├── relevance.py
@@ -96,6 +102,7 @@ This walkthrough describes the v0.6.1 candidate. The CLI handles local managed a
 │   ├── test_mcp.py
 │   ├── test_mcp_owner.py
 │   ├── test_memory.py
+│   ├── test_memory_extraction.py
 │   ├── test_memory_manager.py
 │   ├── test_reliable_context.py
 │   └── test_semantic.py
@@ -108,12 +115,12 @@ The tree includes this documentation update. The virtual environment, Git intern
 
 | Scope | Python files | Physical lines | Function definitions | Classes |
 | --- | ---: | ---: | ---: | ---: |
-| Package in `src/axiom` | 18 | 3,330 | 165 | 48 |
-| Tests and fixtures | 10 | 1,449 | 95 | 3 |
-| Benchmark scripts | 14 | 2,138 | 74 | 3 |
-| Total | 42 | 6,917 | 334 | 54 |
+| Package in `src/axiom` | 21 | 3,742 | 180 | 55 |
+| Tests and fixtures | 11 | 1,672 | 107 | 3 |
+| Benchmark scripts | 15 | 2,280 | 78 | 3 |
+| Total | 47 | 7,694 | 365 | 61 |
 
-There are 18 production modules including the package initializer, nine test modules, one shared fixture module, and 62 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`.
+There are 21 production modules including the package initializer, ten test modules, one shared fixture module, and 69 collected pytest cases with the MCP and semantic extras installed. Physical lines include comments and blank lines. Function counts include methods and nested definitions. The counts come from the tracked Python files, Python's `ast` parser, and `pytest --collect-only`. No dependency was added for extraction, review or retention.
 
 ## What to open in Visual Studio Code
 
@@ -135,8 +142,11 @@ There are 18 production modules including the package initializer, nine test mod
 | [mcp_owner.py](../src/axiom/mcp_owner.py#L73) | Runs operator-only proposal inspection, same-digest approval, and explicit policy pinning. |
 | [mcp_server.py](../src/axiom/mcp_server.py#L101) | Loads a fixed operator policy, publishes typed stdio tools, and refuses proposal grants in a read-only launch. |
 | [memory_events.py](../src/axiom/memory_events.py#L39) | Validates event and policy schemas. Classifies selected excerpts and proposes duplicate, conflict, and recency dispositions. |
-| [memory_intake.py](../src/axiom/memory_intake.py#L58) | Parses explicit selections from the Codex hook or local CLI and optionally loads the existing E5 encoder. |
+| [memory_extraction.py](../src/axiom/memory_extraction.py#L98) | Selects exact blocks from bounded final messages, classifies them, and attaches Stop provenance. |
+| [memory_intake.py](../src/axiom/memory_intake.py) | Routes explicit prompt and automatic Stop input, scoped owner CLI commands, and optional existing E5. |
 | [memory_manager.py](../src/axiom/memory_manager.py#L34) | Persists event, plan, and receipt journals and resumes interrupted processing with stable canonical record IDs. |
+| [memory_retention.py](../src/axiom/memory_retention.py#L40) | Lists expired ignored envelopes and replaces approved, unreferenced inputs with durable tombstones. |
+| [memory_review.py](../src/axiom/memory_review.py#L20) | Groups pending drafts and compares the current record with its event, relationships and canonical history. |
 | [__init__.py](../src/axiom/__init__.py) | Marks the Python package. |
 | [tests/](../tests) | Verifies persistence, review, retrieval, and the installed CLI. [test_mcp.py](../tests/test_mcp.py#L32) launches a real stdio server with the SDK client. |
 | [benchmarks/](../benchmarks) | Contains reproducible synthetic inputs, evaluation scripts, and a sample session packet. [web_pilot.py](../benchmarks/web_pilot.py) prepares a disposable read-only profile and measures real local MCP calls without a model. |
@@ -162,6 +172,13 @@ flowchart LR
     owner --> mcp
     owner --> storage
     events["axiom-events · memory_intake.py"] --> worker["memory_manager.py"]
+    events --> extract["memory_extraction.py"]
+    extract --> rules
+    events --> review["memory_review.py"]
+    review --> worker
+    review --> engine
+    events --> retention["memory_retention.py"]
+    retention --> worker
     events --> semantic
     worker --> rules["memory_events.py"]
     worker --> engine
@@ -256,4 +273,4 @@ When granted, [`propose_memory()`](../src/axiom/mcp_server.py#L142) delegates to
 
 ## Follow a local event
 
-[`codex_event()`](../src/axiom/memory_intake.py#L58) turns an explicitly marked prompt excerpt into a stable event. [`enqueue()`](../src/axiom/memory_manager.py#L78) checks the route and persists the payload digest. [`_process_one()`](../src/axiom/memory_manager.py#L160) recovers a plan or classifies the event against project records, imports a draft if applicable, and writes the receipt. [`_activate()`](../src/axiom/memory_manager.py#L214) rechecks policy, quota, canonical snapshot and the exact draft while cooperating with the vault writer lock. Local automatic saves remain unverified and use the existing hosted disclosure boundary. [Pilot instructions](MEMORY_MANAGER_PILOT.md)
+[`codex_event()`](../src/axiom/memory_intake.py#L75) turns an explicitly marked prompt excerpt into a stable event. [`stop_events()`](../src/axiom/memory_extraction.py#L113) selects exact passages from an opted-in project-local Stop response and attaches a message hash and offsets. [`enqueue()`](../src/axiom/memory_manager.py) checks the route and persists the payload digest. [`_process_one()`](../src/axiom/memory_manager.py#L167) recovers a plan or classifies the event against project records, imports a draft if applicable, and writes the receipt. [`review_batch()`](../src/axiom/engine.py#L377) verifies all decisions and their exact digests under the vault lock before per-record writes. Stop intake stays review-only. Local activation leaves hosted disclosure under its original separate authorization. [Pilot instructions](AUTOMATIC_MEMORY_EXTRACTION.md)

@@ -5,16 +5,17 @@ from pathlib import Path
 import os
 from uuid import UUID, uuid5
 
-from pydantic import AwareDatetime
+from pydantic import AwareDatetime, TypeAdapter
 
 from .engine import MemoryEngine
-from .memory_events import Decision, Event, MAX_EVENT_BYTES, MEMORY_TYPES, Policy, QueuedEvent, classify
+from .memory_events import Decision, Event, MAX_EVENT_BYTES, MEMORY_TYPES, Policy, QueuedEvent, Tombstone, classify
 from .models import MemoryInput, MemoryType, Model, SessionItem, SessionUpdate, Slug, now
 from .storage import AxiomError, atomic_write, checked_path, read_limited, service_lock, sync_directory
 
 
 WORKER = "axiom-policy"
 MAX_JOURNAL_BYTES = 100_000
+INTAKE = TypeAdapter(QueuedEvent | Tombstone)
 
 
 class Plan(Model):
@@ -54,10 +55,16 @@ class MemoryManager:
         path = self._path(area, event_id)
         if not path.exists():
             return None
-        value = schema.model_validate_json(read_limited(path, MAX_JOURNAL_BYTES))
+        raw = read_limited(path, MAX_JOURNAL_BYTES)
+        value = INTAKE.validate_json(raw) if schema is QueuedEvent else schema.model_validate_json(raw)
         if isinstance(value, QueuedEvent) and (value.event.id != event_id
-                or sha256(value.event.model_dump_json().encode()).hexdigest() != value.digest):
+                or sha256(value.event.fingerprint_bytes()).hexdigest() != value.digest):
             raise AxiomError("event ID or intake digest changed")
+        if isinstance(value, Tombstone):
+            receipt = self._get("receipts", event_id, Receipt)
+            if (value.event_id != event_id or receipt is None or receipt.event_id != event_id
+                    or receipt.project != value.project or receipt.decision.action != "ignore" or receipt.record_id):
+                raise AxiomError("compacted event has no matching ignore receipt")
         return value
 
     def _put(self, area, event_id, value):
@@ -86,8 +93,8 @@ class MemoryManager:
             key=lambda path: (path.stat(follow_symlinks=False).st_mtime_ns, path.name),
         )
 
-    def enqueue(self, event: Event) -> QueuedEvent:
-        payload = event.model_dump_json().encode()
+    def enqueue(self, event: Event) -> QueuedEvent | Tombstone:
+        payload = event.fingerprint_bytes()
         if len(payload) > MAX_EVENT_BYTES:
             raise AxiomError("event exceeds the intake byte limit")
         digest = sha256(payload).hexdigest()
@@ -136,7 +143,7 @@ class MemoryManager:
         for parent in records:
             if parent.source_session and parent.source_session not in source_times:
                 event = self._get("events", parent.source_session, QueuedEvent)
-                if event is not None and event.project == queued.project:
+                if isinstance(event, QueuedEvent) and event.project == queued.project:
                     source_times[parent.source_session] = event.event.source_at
         decision = classify(queued.event, profile, records, source_times, now(), self.scorer)
         if decision.action == "local-save" and profile.semantic_duplicates and self.scorer is None:
@@ -162,7 +169,7 @@ class MemoryManager:
         if old is not None:
             return old
         queued = self._get("events", event_id, QueuedEvent)
-        if queued is None:
+        if not isinstance(queued, QueuedEvent):
             raise AxiomError("event not found in the selected queue")
         plan = self._get("plans", event_id, Plan)
         profile = self._policy().permits(queued.event)

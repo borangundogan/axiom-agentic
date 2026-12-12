@@ -1,5 +1,7 @@
 # v0.6.1 real-world memory pilot
 
+The later [v0.6.2 extraction runbook](AUTOMATIC_MEMORY_EXTRACTION.md) documents the implemented Stop adapter, owner batch review, and compactor. The results below describe the v0.6.1 baseline.
+
 ## Owner-reviewed reference
 
 The pilot used one public AXIOM design sentence about unverified machine saves and separate hosted disclosure. The source was pinned by repository commit and line. The journal preserved its locator, source and receipt times, and intake digest. A separate local evidence file retained the exact excerpt and SHA-256 of both the excerpt and the original source file. The Markdown record retained the immutable GitHub source link. The pilot used its own vault, state, and explicitly selected project. [Original AXIOM design source](https://github.com/borangundogan/axiom-agentic/blob/07c7a368f8fb2efab34304f973192862d33f5108/docs/MEMORY_MANAGER_DESIGN.md#L34)

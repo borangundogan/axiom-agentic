@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from hashlib import sha256
+from pathlib import Path
 import re
 import unicodedata
 from typing import Annotated, Literal
@@ -12,7 +13,7 @@ from pydantic import AwareDatetime, Field, model_validator
 from .models import Content, Digest, Lifecycle, MemoryType, Model, Slug, SourceReference, Title
 
 
-Origin = Literal["codex-prompt", "owner-selection", "local-application"]
+Origin = Literal["codex-prompt", "codex-stop", "owner-selection", "local-application"]
 Scope = Literal["synthetic", "real"]
 Category = Literal["decision", "finding", "procedure", "reference", "handoff", "personal", "unknown", "irrelevant"]
 Action = Literal["local-save", "review", "ignore"]
@@ -36,6 +37,15 @@ SENSITIVE = re.compile(
 CONSTRAINT = re.compile(r"\b\d+(?:[.,]\d+)?(?:\s*(?:%|percent|seconds?|minutes?|hours?|days?))?|\b(?:never|not|only|except|unless|production|staging)\b", re.I)
 
 
+class StopSource(Model):
+    workspace: Path
+    session_id: UUID
+    turn_id: UUID
+    start: int = Field(ge=0, le=24_000)
+    end: int = Field(ge=1, le=24_000)
+    message_sha256: Digest
+
+
 class Event(Model):
     schema_version: Literal[1] = 1
     id: UUID
@@ -47,6 +57,19 @@ class Event(Model):
     reference: SourceReference | None = None
     title: Title
     content: Annotated[Content, Field(max_length=8_000)]
+    stop: StopSource | None = None
+
+    @model_validator(mode="after")
+    def stop_provenance(self):
+        if (self.origin == "codex-stop") != (self.stop is not None):
+            raise ValueError("Stop capture requires source provenance")
+        if self.stop and (not self.stop.workspace.is_absolute() or self.stop.end - self.stop.start != len(self.content)):
+            raise ValueError("invalid Stop source offsets or workspace")
+        return self
+
+    def fingerprint_bytes(self) -> bytes:
+        # Previously queued events did not serialize a Stop field.
+        return self.model_dump_json(exclude={"stop"} if self.stop is None else None).encode()
 
 
 class Profile(Model):
@@ -60,6 +83,8 @@ class Profile(Model):
     daily_auto_limit: int = Field(default=5, ge=0, le=100)
     stale_after_days: int = Field(default=90, ge=1, le=3650)
     semantic_duplicates: bool = False
+    stop_workspace: Path | None = None
+    ignored_retention_days: int | None = Field(default=None, ge=1, le=3650)
 
     @model_validator(mode="after")
     def safe_categories(self):
@@ -67,6 +92,8 @@ class Profile(Model):
             raise ValueError("automatic categories are limited to procedure and reference")
         if self.scope == "real" and self.automatic and not self.automatic_topics:
             raise ValueError("real automatic categories require explicit approved topics")
+        if "codex-stop" in self.origins and (self.stop_workspace is None or not self.stop_workspace.is_absolute()):
+            raise ValueError("Stop intake requires an explicitly pinned project workspace")
         return self
 
 
@@ -80,6 +107,7 @@ class Policy(Model):
     def permits(self, event: Event) -> Profile | None:
         profile = self.routes.get(event.route)
         if (profile and profile.enabled and profile.scope == event.scope and event.origin in profile.origins
+                and (event.stop is None or event.stop.workspace == profile.stop_workspace)
                 and (event.scope == "synthetic" or self.real_data_enabled)):
             return profile
         return None
@@ -90,6 +118,15 @@ class QueuedEvent(Model):
     received_at: AwareDatetime
     project: Slug
     digest: Digest
+
+
+class Tombstone(Model):
+    schema_version: Literal[1] = 1
+    disposition: Literal["ignore"] = "ignore"
+    event_id: UUID
+    project: Slug
+    digest: Digest
+    compacted_at: AwareDatetime
 
 
 class Decision(Model):
@@ -150,7 +187,9 @@ def classify(event, profile, records, source_times, current: datetime, score_dup
         return Decision(action="review", category=category, important=True, reason="future-source-time")
     terms = _terms(event.title + " " + event.content)
     nearby = []
-    for row in active:
+    lexical_candidates = (row for row in records if row.lifecycle == Lifecycle.ACTIVE
+                          or (event.origin == "codex-stop" and row.lifecycle == Lifecycle.DRAFT))
+    for row in lexical_candidates:
         anchors = _terms(row.title) & _terms(event.title) - {"procedure", "reference", "decision", "finding"}
         if not anchors:
             continue
@@ -167,7 +206,7 @@ def classify(event, profile, records, source_times, current: datetime, score_dup
         if best >= .90:
             return Decision(action="review", category=category, important=True, reason="semantic-overlap",
                             related=(candidate.id,), model_calls=calls, model_tokens=tokens)
-    automatic = (category in profile.automatic and bool(profile.daily_auto_limit)
+    automatic = (event.origin != "codex-stop" and category in profile.automatic and bool(profile.daily_auto_limit)
                  and (not profile.automatic_topics or topic(event.title) in {topic(value) for value in profile.automatic_topics}))
     return Decision(action="local-save" if automatic else "review", category=category, important=category != "unknown",
                     reason="low-risk-policy" if automatic else "uncertain" if category == "unknown" else "confirmation",

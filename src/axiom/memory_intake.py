@@ -1,4 +1,4 @@
-"""Operator CLI and narrow, opt-in adapter for the Codex UserPromptSubmit hook."""
+"""Operator CLI and narrow, opt-in adapters for project-local Codex hooks."""
 
 import argparse
 import json
@@ -11,7 +11,11 @@ from pydantic import ValidationError
 
 from .engine import MemoryEngine
 from .memory_events import Event, MAX_EVENT_BYTES, Policy, Profile
+from .memory_extraction import stop_events
 from .memory_manager import MemoryManager
+from .memory_retention import RetentionInventory, retain
+from .memory_review import pending, show
+from .models import ReviewBatch
 from .semantic import E5Encoder
 from .storage import AxiomError, load_settings, read_limited
 
@@ -37,11 +41,24 @@ def _arguments():
     process = commands.add_parser("process", help="drain an event batch and exit")
     process.add_argument("--limit", type=int, default=20, choices=range(1, 101), metavar="1–100")
     process.add_argument("--id", type=UUID)
-    for name in ("codex-hook", "hook-config"):
+    commands.add_parser("review-list", help="group pending drafts in one project").add_argument("--project", required=True)
+    preview = commands.add_parser("review-show", help="compare one draft with its selected source and history")
+    preview.add_argument("--project", required=True)
+    preview.add_argument("id", type=UUID)
+    batch = commands.add_parser("review-batch", help="apply an owner-authored exact-revision decision file")
+    batch.add_argument("--project", required=True)
+    batch.add_argument("file", type=Path)
+    batch.add_argument("--reviewer", default="owner")
+    retention = commands.add_parser("retention", help="preview eligible ignored events, or apply an inspected inventory")
+    retention.add_argument("--project", required=True)
+    retention.add_argument("--apply", type=Path)
+    for name in ("codex-hook", "codex-stop", "hook-config"):
         command = commands.add_parser(name)
         command.add_argument("--route", required=True)
         command.add_argument("--cwd", type=Path, required=True)
         command.add_argument("--scope", choices=("synthetic", "real"), default="synthetic")
+        if name == "hook-config":
+            command.add_argument("--event", choices=("prompt", "stop"), default="prompt")
     return parser
 
 
@@ -117,17 +134,33 @@ def main(argv=None):
                            "--policy", str(args.policy.expanduser().absolute())]
                 if args.embedding_model:
                     command += ["--embedding-model", str(args.embedding_model.expanduser().absolute())]
-                command += ["codex-hook", "--route", args.route, "--cwd", str(args.cwd.resolve()), "--scope", args.scope]
-                result = {"hooks": {"UserPromptSubmit": [{"hooks": [
+                is_stop = args.event == "stop"
+                workspace = args.cwd.resolve()
+                if is_stop:
+                    policy = manager._policy()
+                    profile = policy.routes.get(args.route)
+                    if (profile is None or not profile.enabled or profile.scope != args.scope
+                            or "codex-stop" not in profile.origins or profile.stop_workspace != workspace
+                            or (args.scope == "real" and not policy.real_data_enabled)):
+                        raise AxiomError("Stop requires an enabled route and exact project workspace")
+                command += ["codex-stop" if is_stop else "codex-hook", "--route", args.route,
+                            "--cwd", str(workspace), "--scope", args.scope]
+                result = {"hooks": {"Stop" if is_stop else "UserPromptSubmit": [{"hooks": [
                     {"type": "command", "command": shlex.join(command), "timeout": 30}
                 ]}]}}
-            elif args.command == "codex-hook":
+            elif args.command in {"codex-hook", "codex-stop"}:
                 raw = sys.stdin.buffer.read(HOOK_LIMIT + 1)
                 if len(raw) > HOOK_LIMIT:
                     raise AxiomError("hook input exceeds the limit")
-                event = codex_event(json.loads(raw), args.cwd, args.route, args.scope, settings.vault_id)
-                if event is not None:
+                envelope = json.loads(raw)
+                if args.command == "codex-stop":
+                    events = stop_events(envelope, args.cwd, args.route, args.scope, settings.vault_id)
+                else:
+                    event = codex_event(envelope, args.cwd, args.route, args.scope, settings.vault_id)
+                    events = (event,) if event is not None else ()
+                for event in events:
                     manager.enqueue(event)
+                for event in events:
                     manager.process(event_id=event.id)
                 return 0
             elif args.command == "enqueue":
@@ -138,6 +171,19 @@ def main(argv=None):
                 result = manager.process(limit=args.limit, event_id=args.id)
             elif args.command == "inspect":
                 result = manager.inspect(args.id)
+            elif args.command == "review-list":
+                result = pending(manager, args.project)
+            elif args.command == "review-show":
+                result = show(manager, args.project, args.id)
+            elif args.command == "review-batch":
+                batch = ReviewBatch.model_validate_json(read_limited(args.file, 100_000))
+                if batch.project != args.project:
+                    raise AxiomError("review batch does not match the selected project")
+                result = [{"path": hit.path, "memory": hit.memory}
+                          for hit in manager.engine.review_batch(batch, reviewer=args.reviewer)]
+            elif args.command == "retention":
+                inventory = RetentionInventory.model_validate_json(read_limited(args.apply, 180_000)) if args.apply else None
+                result = retain(manager, args.project, inventory)
             elif args.command in {"pause", "resume"}:
                 manager.set_paused(args.command == "pause")
                 result = manager.status()
@@ -146,7 +192,7 @@ def main(argv=None):
         print(json.dumps(_payload(result), indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError) as err:
-        if args.command == "codex-hook":
+        if args.command in {"codex-hook", "codex-stop"}:
             # Exit 2 would block a Codex prompt. Intake failures should affect only local memory.
             print("AXIOM event intake skipped or retained for local recovery.", file=sys.stderr)
             return 1
